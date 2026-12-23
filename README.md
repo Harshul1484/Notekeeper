@@ -33,6 +33,7 @@
 - [Your data](#your-data)
 - [Development](#development)
 - [How it's built](#how-its-built)
+- [License](#license)
 
 ## What it is
 
@@ -167,3 +168,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions.
 ## How it's built
 
 React 19 + TypeScript, Vite 8, Tailwind 4, Radix primitives, dnd-kit, Tiptap, pdf.js, Dexie (IndexedDB) for the local store, zustand for UI state, Supabase (Postgres + Auth + Storage + Realtime) for sync. The sync engine is an outbox: local writes are captured and pushed in batches in dependency order, pulls page by `updated_at` cursor, conflicts resolve last-write-wins on the server, deletes travel as tombstones, and files download lazily on first open.
+
+## License
+
+[MIT](LICENSE). The app also has a [brochure](https://notekeeper-lywz.vercel.app/brochure) and a [user guide](https://notekeeper-lywz.vercel.app/guide).

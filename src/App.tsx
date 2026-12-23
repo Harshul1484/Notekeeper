@@ -13,6 +13,8 @@ const ReaderPage = lazy(() => import("./pages/ReaderPage").then((m) => ({ defaul
 const NotebookPage = lazy(() => import("./pages/NotebookPage").then((m) => ({ default: m.NotebookPage })));
 const ItemPanelPage = lazy(() => import("./pages/ItemPanelPage").then((m) => ({ default: m.ItemPanelPage })));
 const CanvasPage = lazy(() => import("./pages/CanvasPage").then((m) => ({ default: m.CanvasPage })));
+const BrochurePage = lazy(() => import("./pages/DocsPages").then((m) => ({ default: m.BrochurePage })));
+const GuidePage = lazy(() => import("./pages/DocsPages").then((m) => ({ default: m.GuidePage })));
 
 export default function App() {
   const theme = useSettings((s) => s.theme);
@@ -36,6 +38,8 @@ export default function App() {
           <Route path="category/:categoryId" element={<CategoryPage />} />
         </Route>
         {/* Full-window views draw their own chrome. */}
+        <Route path="brochure" element={<BrochurePage />} />
+        <Route path="guide" element={<GuidePage />} />
         <Route path="category/:categoryId/item/:itemId" element={<ReaderPage />} />
         <Route path="category/:categoryId/item/:itemId/notes/:tab?" element={<ItemPanelPage />} />
         <Route path="category/:categoryId/notebook/:notebookId" element={<NotebookPage />} />
