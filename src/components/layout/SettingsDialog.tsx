@@ -1,95 +1,117 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Switch from "@radix-ui/react-switch";
-import { RiAddLine, RiCloseLine, RiSubtractLine } from "@remixicon/react";
+import { RiAddLine, RiCloseLine, RiDatabase2Line, RiKey2Line, RiSettings3Line, RiSubtractLine, RiUser3Line } from "@remixicon/react";
 import { useRef, useState, type ReactNode } from "react";
-import { db, uncategorized } from "../../db/schema";
 import { chat } from "../../lib/ai";
 import { backupFileName, clearAll, exportBackup, importBackup } from "../../lib/backup";
 import { relativeTime } from "../../lib/date";
 import { AI_PRESETS, useSettings, type AIPreset } from "../../lib/settings";
 import { clamp, cn, plural } from "../../lib/util";
-import { dismissToast, toast, useUI } from "../../store/ui";
+import { dismissToast, toast, useUI, type SettingsSection } from "../../store/ui";
 import { signInWithEmail, signInWithGoogle, signOut, useAuth } from "../../sync/auth";
 import { syncNow, useSyncStatus, type SyncStatus } from "../../sync/engine";
 import { cloudEnabled } from "../../sync/supabase";
+import { Modal } from "../ui/Modal";
 
-const SHADOW = "shadow-[rgba(14,18,22,.35)_0_10px_38px_-10px,rgba(14,18,22,.2)_0_10px_20px_-15px]";
-const chipClass = "inline-flex rounded-pill px-[9px] py-[5px] text-[.9em] leading-none font-medium";
 const inputClass = "rounded-[9px] bg-bg-2 px-[10px] py-[6px] focus:shadow-[0_0_0_2px_var(--primary-color)] disabled:opacity-60";
 const actionClass = "inline-flex rounded-[7px] bg-bg-2 px-3 py-[9px] text-[.95em] leading-none font-medium text-ink-2 hover:bg-bg-3 hover:text-ink";
 
+const NAV: { label: string; items: { id: SettingsSection; label: string; icon: typeof RiAddLine }[] }[] = [
+  {
+    label: "Preferences",
+    items: [
+      { id: "general", label: "General", icon: RiSettings3Line },
+      { id: "ai", label: "AI provider", icon: RiKey2Line },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
+      ...(cloudEnabled ? [{ id: "account" as const, label: "Account", icon: RiUser3Line }] : []),
+      { id: "data", label: "Backup & data", icon: RiDatabase2Line },
+    ],
+  },
+];
+
+const PANES: Record<SettingsSection, () => ReactNode> = { general: GeneralGroup, ai: OwnAIGroup, account: AccountGroup, data: DataGroup };
+
 export function SettingsDialog() {
+  const requested = useUI.getState().settingsOpen;
+  const [section, setSection] = useState<SettingsSection>(
+    typeof requested === "string" && (requested !== "account" || cloudEnabled) ? requested : "general",
+  );
   const close = () => useUI.getState().set({ settingsOpen: false });
+  const Pane = PANES[section];
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && close()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="anim-fade fixed inset-0 z-[100] bg-bg-2 opacity-90" />
-        {/* The whole window scrolls when the dialog is taller than it. */}
-        <Dialog.Content
-          onEscapeKeyDown={(e) => e.stopPropagation()}
-          // Focus the window itself, not the first switch, so opening shows no focus ring.
-          onOpenAutoFocus={(e) => {
-            e.preventDefault();
-            (e.currentTarget as HTMLElement).focus();
-          }}
-          className="anim-pop fixed inset-[5px] z-[150] overflow-y-auto pt-[100px] pb-[50px] outline-none"
-        >
-          <div className={cn("relative mx-auto max-w-[600px] rounded-[17px] border border-line bg-bg p-6", SHADOW)}>
-            <Dialog.Title className="font-serif text-[1.4em] font-medium text-ink">Settings</Dialog.Title>
-            <Dialog.Description className="mt-1 mb-5 text-[.95em] leading-normal text-ink-2">Configure your Notekeeper experience</Dialog.Description>
-            <div className="flex flex-col gap-8">
-              {cloudEnabled && <AccountGroup />}
-              <GeneralGroup />
-              <OwnAIGroup />
-              <DataGroup />
+    <Modal label="Settings" onClose={close} className="h-[min(620px,88dvh)] max-w-[880px] overflow-hidden rounded-[17px] border border-line bg-bg">
+      <div className="flex min-h-0 flex-1">
+        <nav aria-label="Settings sections" className="flex w-[220px] shrink-0 flex-col overflow-y-auto border-r border-line bg-bg-2 px-3 py-6">
+          <div className="mb-5 px-3 font-mono text-[.8em] font-bold tracking-[.1em] text-ink uppercase">Settings</div>
+          {NAV.map((group) => (
+            <div key={group.label} className="mb-4 flex flex-col gap-[2px]">
+              <div className="mb-1 px-3 font-mono text-[.7em] font-semibold tracking-[.1em] text-ink-3 uppercase">{group.label}</div>
+              {group.items.map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-current={id === section ? "page" : undefined}
+                  onClick={() => setSection(id)}
+                  className={cn(
+                    "flex items-center gap-[10px] rounded-[9px] px-3 py-2 text-left text-[.95em] text-ink-2 hover:bg-[rgba(166,125,43,.1)] hover:text-ink",
+                    id === section && "bg-[rgba(166,125,43,.15)] font-medium text-ink",
+                  )}
+                >
+                  <Icon className="size-[17px] shrink-0" />
+                  {label}
+                </button>
+              ))}
             </div>
-            <Dialog.Close
-              aria-label="Close"
-              className="absolute top-[10px] right-[10px] grid size-8 place-items-center rounded-full text-ink-2 hover:bg-bg-2 hover:text-ink focus:bg-bg-2"
-            >
-              <RiCloseLine className="size-[18px]" />
-            </Dialog.Close>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
-
-function Group({ label, tag, pro, children }: { label: string; tag?: string; pro?: boolean; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-[10px] pb-1">
-      <div className="mx-[-3px] mb-[3px] flex items-center gap-[6px]">
-        <div className={cn(chipClass, pro ? "text-purple shadow-[0_0_0_1px_var(--purple-color)]" : "bg-bg-2 text-ink-2")}>{label}</div>
-        {tag && <div className={cn(chipClass, "mb-[-1px] text-ink-2 shadow-[0_0_0_1px_var(--background-color-secondary)]")}>{tag}</div>}
-        <div className="mx-[10px] h-px flex-1 bg-line" />
+          ))}
+        </nav>
+        <div className="min-w-0 flex-1 overflow-y-auto px-8 pt-[26px] pb-8">
+          <h2 className="mb-4 font-mono text-[.8em] font-bold tracking-[.1em] text-ink uppercase">
+            {NAV.flatMap((g) => g.items).find((i) => i.id === section)?.label}
+          </h2>
+          <Pane />
+        </div>
       </div>
-      {children}
-    </div>
+      <Dialog.Close
+        aria-label="Close"
+        className="absolute top-[14px] right-[14px] grid size-9 place-items-center rounded-full border border-line bg-bg text-ink-2 hover:bg-bg-2 hover:text-ink"
+      >
+        <RiCloseLine className="size-[18px]" />
+      </Dialog.Close>
+    </Modal>
   );
 }
 
-const Explainer = ({ children }: { children: ReactNode }) => <div className="max-w-[85%] text-[.85em] leading-[1.45] text-ink-2">{children}</div>;
+/** A section's rows, divided by hairlines, with an optional line of context above them. */
+function Rows({ intro, children }: { intro?: string; children: ReactNode }) {
+  return (
+    <>
+      {intro && <p className="max-w-[90%] text-[.9em] leading-[1.45] text-ink-2">{intro}</p>}
+      <div className="flex flex-col divide-y divide-line">{children}</div>
+    </>
+  );
+}
 
 function Option({ label, des, children }: { label: string; des?: string; children: ReactNode }) {
   return (
-    <div className="flex justify-between text-[.9em]">
-      <div>
-        <div className="font-medium">{label}</div>
-        {des && <div className="max-w-[400px] text-[.95em] leading-[1.4] text-ink-2">{des}</div>}
+    <div className="flex items-center justify-between gap-6 py-[14px]">
+      <div className="min-w-0">
+        <div className="text-ink">{label}</div>
+        {des && <div className="mt-[2px] max-w-[400px] text-[.85em] leading-[1.4] text-ink-2">{des}</div>}
       </div>
-      <div>{children}</div>
+      <div className="shrink-0">{children}</div>
     </div>
   );
 }
 
 function Field({ label, des, children, between }: { label: string; des?: string; children: ReactNode; between?: ReactNode }) {
   return (
-    <div className="flex flex-col text-[.9em]">
-      <div>
-        <div className="font-medium">{label}</div>
-        {des && <div className="max-w-[320px] text-[.95em] leading-[1.4] text-ink-2">{des}</div>}
-      </div>
+    <div className="flex flex-col py-[14px]">
+      <div className="text-ink">{label}</div>
+      {des && <div className="mt-[2px] max-w-[420px] text-[.85em] leading-[1.4] text-ink-2">{des}</div>}
       {between}
       <div className="mt-[10px]">{children}</div>
     </div>
@@ -107,6 +129,16 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
     </Switch.Root>
   );
 }
+
+/** Google's four-colour "G", which its sign-in branding asks for on Google buttons. */
+const GoogleG = () => (
+  <svg viewBox="0 0 48 48" className="size-4 shrink-0" aria-hidden="true">
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+  </svg>
+);
 
 const describe = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -136,8 +168,7 @@ function AccountGroup() {
   };
   if (!user)
     return (
-      <Group label="Account">
-        <Explainer>Sign in to sync your library across devices. Your data stays on this device too.</Explainer>
+      <Rows intro="Sign in to sync your library across devices. Your data stays on this device too.">
         <Field label="Email" des="We send a sign-in link; there is no password">
           <form
             className="flex gap-[6px]"
@@ -153,14 +184,15 @@ function AccountGroup() {
           </form>
         </Field>
         <Option label="Google" des="Use your Google account instead">
-          <button type="button" className={actionClass} onClick={() => signInWithGoogle().catch((e) => toast({ type: "failed", title: "Sign-in failed", text: describe(e) }))}>
+          <button type="button" className={cn(actionClass, "items-center gap-2")} onClick={() => signInWithGoogle().catch((e) => toast({ type: "failed", title: "Sign-in failed", text: describe(e) }))}>
+            <GoogleG />
             Continue with Google
           </button>
         </Option>
-      </Group>
+      </Rows>
     );
   return (
-    <Group label="Account">
+    <Rows>
       <Option label={user.email ?? "Signed in"} des={syncLine(sync)}>
         <div className="inline-flex gap-[6px]">
           <button type="button" disabled={sync.state === "syncing"} className={cn(actionClass, "disabled:opacity-50")} onClick={syncNow}>
@@ -171,14 +203,14 @@ function AccountGroup() {
           </button>
         </div>
       </Option>
-    </Group>
+    </Rows>
   );
 }
 
 function GeneralGroup() {
   const s = useSettings();
   return (
-    <Group label="General">
+    <Rows>
       <Option label="Dark-mode" des="Great for reading at night">
         <Toggle checked={s.theme === "dark"} onChange={(v) => s.set({ theme: v ? "dark" : "light" })} />
       </Option>
@@ -203,7 +235,7 @@ function GeneralGroup() {
           </button>
         </div>
       </Option>
-    </Group>
+    </Rows>
   );
 }
 
@@ -244,8 +276,7 @@ function OwnAIGroup() {
     }
   };
   return (
-    <Group label="Bring your own AI">
-      <Explainer>Use your own hosted models for Ask AI feature. Supports OpenAI compatible chat completions API with streaming.</Explainer>
+    <Rows intro="Use your own hosted models for Ask AI feature. Supports OpenAI compatible chat completions API with streaming.">
       <Option label="Enable">
         <Toggle checked={s.useLocalAI} onChange={(v) => s.set({ useLocalAI: v })} />
       </Option>
@@ -300,7 +331,7 @@ function OwnAIGroup() {
           {testing ? "Testing…" : "Test connection"}
         </button>
       </Option>
-    </Group>
+    </Rows>
   );
 }
 
@@ -356,12 +387,10 @@ function DataGroup() {
   const deleteAll = async () => {
     if (!window.confirm("Delete every item, note, notebook, canvas and file from this browser? This cannot be undone.")) return;
     await clearAll();
-    await db.categories.add(uncategorized());
     toast({ type: "success", title: "All data deleted" });
   };
   return (
-    <Group label="Data">
-      <Explainer>Your library is stored in this browser only. Export a backup to keep a copy or to move it to another device.</Explainer>
+    <Rows intro="Your library is stored in this browser only. Export a backup to keep a copy or to move it to another device.">
       <Option label="Export backup" des="Every item, note, annotation and PDF as a .zip">
         <button type="button" className={actionClass} onClick={exportZip}>
           Export
@@ -387,6 +416,6 @@ function DataGroup() {
           Delete
         </button>
       </Option>
-    </Group>
+    </Rows>
   );
 }

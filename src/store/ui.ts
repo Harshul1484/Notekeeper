@@ -11,9 +11,12 @@ export interface Toast {
   sticky?: boolean;
 }
 
+export type SettingsSection = "general" | "ai" | "account" | "data";
+
 interface UIState {
   toasts: Toast[];
-  settingsOpen: boolean;
+  /** true opens General; a section name opens that section. */
+  settingsOpen: boolean | SettingsSection;
   searchOpen: boolean;
   /** Category the add-item dialog targets; null when closed. */
   addItemFor: string | null;
