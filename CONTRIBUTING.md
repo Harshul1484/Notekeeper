@@ -6,7 +6,6 @@ Thanks for helping make Notekeeper better. Bug fixes, small improvements, and do
 
 - **Small fixes** (a typo, a clear bug, a spacing glitch): open a pull request directly.
 - **Anything larger** (a new feature, a new dependency, a change to how data is stored): open an issue first, or comment on an existing one, so we can agree on the approach before you write code.
-- **Cloud sync** is planned in [issue #2](https://github.com/Harshul1484/Notekeeper/issues/2). Please discuss sync-related work there.
 
 ## Set up the project
 
@@ -25,8 +24,10 @@ npm run dev        # http://localhost:5173
 | `npm run typecheck` | Runs TypeScript only |
 | `npm run build` | Typechecks and builds to `dist/` |
 | `npm run preview` | Serves the production build |
+| `npm test` | Runs the Vitest suite (on Windows, from the drive-letter path, e.g. `D:\…`) |
+| `npm run db:push` | Applies the Supabase migrations to the linked project |
 
-Notes are saved in your browser's `localStorage`. To start fresh, use **Settings → Sample data → Reset**, or clear the site data for `localhost:5173`.
+Your library is stored in the browser (IndexedDB). To start fresh, use **Settings → Data → Delete all data**, or clear the site data for `localhost:5173`.
 
 ## Make your change
 
@@ -64,7 +65,7 @@ src/
 
 ### State and data
 
-- Notes live in the `useData` store (`src/store/data.ts`); view state lives in `useUI` (`src/store/ui.ts`). Change notes only through store actions, never by writing `localStorage` directly.
+- Data lives in Dexie tables (`src/db/schema.ts`) and is changed through the repository functions in `src/db/*.ts`; UI-only state lives in `useUI` (`src/store/ui.ts`). Never write to IndexedDB or `localStorage` directly from components.
 - Store updates must stay immutable (return new arrays and objects). Other code relies on object identity to tell what changed.
 - **Changing the saved data shape** (renaming a field, adding a required one) needs a migration: bump `version` in the `persist` options of `data.ts` and handle the old shape in `migrate`. People's existing notes must keep loading.
 - Starter content ids in `src/data/seed.ts` (such as `f-start` and `c-welcome`) must not change, because saved data and the planned sync depend on them.
@@ -100,7 +101,7 @@ There are no automated tests yet, so please run these checks yourself:
 - [ ] The change works in the **light and dark** themes.
 - [ ] It works at **desktop and phone widths**. The layout switches at 768 px; use your browser's device toolbar.
 - [ ] Keyboard use still works: `Tab` through the change, and `Esc` closes what it opened.
-- [ ] Existing notes still load after your change: reload with data from `main` still in `localStorage`.
+- [ ] An existing library still loads after your change (reload with data created on `main`; bump the Dexie version with an `upgrade` if the schema changed).
 - [ ] The README is updated if you changed a feature, a shortcut or a command.
 
 ## Commit messages

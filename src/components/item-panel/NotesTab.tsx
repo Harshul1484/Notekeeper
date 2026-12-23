@@ -7,6 +7,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
 import { noteOf, saveNote } from "../../db/notes";
 import { db } from "../../db/schema";
+import { getFile } from "../../db/repo";
 import { aiAvailable, streamChat } from "../../lib/ai";
 import { firstPagesText, loadPdf } from "../../lib/pdf";
 import { cn } from "../../lib/util";
@@ -104,7 +105,7 @@ function NotesEditor({ itemId, initial }: { itemId: string; initial: string }) {
 /** Text of the first pages of the item's stored PDF, or "" when there is none. */
 async function pdfOpening(itemId: string) {
   const att = (await db.attachments.where("item_id").equals(itemId).toArray()).find((a) => a.file_path);
-  const file = att && (await db.files.get(att.file_path));
+  const file = att && (await getFile(att.file_path));
   if (!file) return "";
   try {
     const doc = await loadPdf(file.blob);
