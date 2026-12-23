@@ -73,17 +73,16 @@ const cat = id("cat"), item = id("item");
   check("storage listing of another user's folder is empty", !list.error && (list.data ?? []).length === 0);
 }
 // 7. realtime private topic: own topic subscribes, foreign topic is rejected
+// (channels are not unsubscribed on purpose: realtime-js's leave() overflows the stack under Node; the process exits below)
 {
   const sub = (client, topic) => new Promise((resolve) => {
     const ch = client.channel(topic, { config: { private: true } });
-    const t = setTimeout(() => { client.removeChannel(ch); resolve("timeout"); }, 8000);
-    ch.subscribe((status) => { if (status === "SUBSCRIBED" || status === "CHANNEL_ERROR" || status === "CLOSED") { clearTimeout(t); client.removeChannel(ch); resolve(status); } });
+    const t = setTimeout(() => resolve("timeout"), 8000);
+    ch.subscribe((status) => { if (status === "SUBSCRIBED" || status === "CHANNEL_ERROR" || status === "CLOSED" || status === "TIMED_OUT") { clearTimeout(t); resolve(status); } });
   });
   check("realtime own topic subscribes", (await sub(a.c, `user:${a.uid}`)) === "SUBSCRIBED");
   check("realtime foreign topic is rejected", (await sub(a.c, `user:${b.uid}`)) !== "SUBSCRIBED");
 }
 await a.c.from("categories").delete().eq("id", cat);
-await new Promise((r) => setTimeout(r, 300));
-await Promise.all([a.c.removeAllChannels(), b.c.removeAllChannels()]);
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);
