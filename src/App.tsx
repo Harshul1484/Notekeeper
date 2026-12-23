@@ -1,102 +1,47 @@
 import { lazy, Suspense, useEffect } from "react";
-import { CardModal } from "./components/focus/CardModal";
-import { FolderView } from "./components/folder/FolderView";
-import { QuickViewPage } from "./components/folder/QuickViewPage";
-import { SettingsModal } from "./components/layout/SettingsModal";
-import { Sidebar } from "./components/layout/Sidebar";
-import { WindowChrome } from "./components/layout/WindowChrome";
-import { useGlobalHotkeys } from "./hooks/useGlobalHotkeys";
-import { useIsMobile } from "./hooks/useMediaQuery";
-import { useTheme } from "./hooks/useTheme";
-import { useUrlSync } from "./hooks/useUrlSync";
-import { cn } from "./lib/util";
-import { useData } from "./store/data";
-import { useUI } from "./store/ui";
+import { Route, Routes } from "react-router";
+import { Layout } from "./components/layout/Layout";
+import { useSettings } from "./lib/settings";
+import { RecentPage } from "./pages/RecentPage";
+import { CategoryPage } from "./pages/CategoryPage";
 
-// The editor pulls in TipTap; load it only when a notebook is opened.
-const NotebookEditor = lazy(() =>
-  import("./components/notebooks/NotebookEditor").then((m) => ({ default: m.NotebookEditor })),
-);
-
-function MainContent() {
-  const view = useUI((s) => s.view);
-  const openNotebookId = useUI((s) => s.openNotebookId);
-  const folder = useData((s) => (view.kind === "folder" ? s.folders.find((f) => f.id === view.folderId) : undefined));
-  const notebookExists = useData((s) => !!openNotebookId && s.notebooks.some((n) => n.id === openNotebookId));
-
-  // If the selected folder disappeared (deleted, import), fall back gracefully.
-  useEffect(() => {
-    if (view.kind === "folder" && !folder) {
-      const first = useData.getState().folders.find((f) => !f.parentId);
-      if (first) useUI.getState().openFolder(first.id);
-      else useUI.getState().openQuickView("today");
-    }
-  }, [view, folder]);
-
-  if (openNotebookId && notebookExists) {
-    return (
-      <Suspense fallback={null}>
-        <NotebookEditor key={openNotebookId} notebookId={openNotebookId} />
-      </Suspense>
-    );
-  }
-  if (view.kind === "folder") return folder ? <FolderView folder={folder} /> : null;
-  return <QuickViewPage kind={view.kind} />;
-}
-
-function MobileDrawer() {
-  const open = useUI((s) => s.drawerOpen);
-  const set = useUI((s) => s.set);
-  return (
-    <div className={cn("fixed inset-0 z-50", !open && "pointer-events-none")} aria-hidden={!open}>
-      <div
-        className={cn(
-          "absolute inset-0 bg-(--overlay) transition-opacity duration-200",
-          open ? "opacity-100" : "opacity-0",
-        )}
-        onClick={() => set({ drawerOpen: false })}
-      />
-      <div
-        className={cn(
-          "absolute inset-y-0 left-0 overflow-hidden border-r border-line shadow-[var(--shadow-window)] transition-transform duration-200 ease-[var(--ease)]",
-          open ? "translate-x-0" : "-translate-x-full",
-        )}
-      >
-        <Sidebar />
-      </div>
-    </div>
-  );
-}
+const ReadingListPage = lazy(() => import("./pages/ReadingListPage").then((m) => ({ default: m.ReadingListPage })));
+const DiscoverPage = lazy(() => import("./pages/DiscoverPage").then((m) => ({ default: m.DiscoverPage })));
+const ListenPage = lazy(() => import("./pages/ListenPage").then((m) => ({ default: m.ListenPage })));
+const TrashPage = lazy(() => import("./pages/TrashPage").then((m) => ({ default: m.TrashPage })));
+const ReaderPage = lazy(() => import("./pages/ReaderPage").then((m) => ({ default: m.ReaderPage })));
+const NotebookPage = lazy(() => import("./pages/NotebookPage").then((m) => ({ default: m.NotebookPage })));
+const ItemPanelPage = lazy(() => import("./pages/ItemPanelPage").then((m) => ({ default: m.ItemPanelPage })));
+const CanvasPage = lazy(() => import("./pages/CanvasPage").then((m) => ({ default: m.CanvasPage })));
 
 export default function App() {
-  const isMobile = useIsMobile();
-  const collapsed = useUI((s) => s.sidebarCollapsed);
-  useGlobalHotkeys(isMobile);
-  useTheme();
-  useUrlSync();
+  const theme = useSettings((s) => s.theme);
+  const fontSize = useSettings((s) => s.fontSize);
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    document.documentElement.style.setProperty("--reader-font-size", `${fontSize}px`);
+    const bg = getComputedStyle(document.documentElement).getPropertyValue("--background-color").trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg);
+  }, [theme, fontSize]);
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-window">
-      {!isMobile && (
-        <aside
-          aria-label="Sidebar"
-          className={cn(
-            "shrink-0 overflow-hidden border-line transition-[width] duration-200 ease-[var(--ease)]",
-            collapsed ? "w-0" : "w-[248px] border-r",
-          )}
-        >
-          <Sidebar />
-        </aside>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <WindowChrome />
-        <main id="main" className="scroll-soft min-h-0 flex-1 overflow-y-auto">
-          <MainContent />
-        </main>
-      </div>
-      {isMobile && <MobileDrawer />}
-      <CardModal />
-      <SettingsModal />
-    </div>
+    <Suspense fallback={null}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<RecentPage />} />
+          <Route path="reading-list" element={<ReadingListPage />} />
+          <Route path="discover" element={<DiscoverPage />} />
+          <Route path="listen" element={<ListenPage />} />
+          <Route path="trash" element={<TrashPage />} />
+          <Route path="category/:categoryId" element={<CategoryPage />} />
+        </Route>
+        {/* Full-window views draw their own chrome. */}
+        <Route path="category/:categoryId/item/:itemId" element={<ReaderPage />} />
+        <Route path="category/:categoryId/item/:itemId/notes/:tab?" element={<ItemPanelPage />} />
+        <Route path="category/:categoryId/notebook/:notebookId" element={<NotebookPage />} />
+        <Route path="category/:categoryId/canvas/:canvasId" element={<CanvasPage />} />
+        <Route path="*" element={<RecentPage />} />
+      </Routes>
+    </Suspense>
   );
 }

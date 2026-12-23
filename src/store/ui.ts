@@ -1,104 +1,46 @@
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
-import { DEFAULT_FOLDER_ID } from "../data/seed";
-import type { CardSort, Tab, View } from "../types";
 
-export type ThemePref = "system" | "light" | "dark";
+export type ToastType = "info" | "success" | "warning" | "failed" | "waiting" | "thinking" | "pro";
 
-export interface Viewport {
-  x: number;
-  y: number;
-  zoom: number;
+export interface Toast {
+  id: string;
+  type: ToastType;
+  title: string;
+  text?: string;
+  /** Stays until dismissed or replaced (e.g. "waiting" toasts). */
+  sticky?: boolean;
 }
 
 interface UIState {
-  view: View;
-  tab: Tab;
-  sidebarCollapsed: boolean;
-  theme: ThemePref;
-  drawerOpen: boolean;
-  expanded: Record<string, boolean>;
-  openCardId: string | null;
-  openNotebookId: string | null;
-  renamingFolderId: string | null;
+  toasts: Toast[];
   settingsOpen: boolean;
-  notebookLayout: "grid" | "list";
-  cardSort: CardSort;
-  tagFilter: string[];
-  search: string;
-  /** Cards animating out of the grid after being marked done. */
-  fading: Record<string, true>;
-  viewports: Record<string, Viewport>;
-
-  openFolder: (folderId: string, tab?: Tab) => void;
-  openQuickView: (kind: "today" | "recent" | "pinned") => void;
-  setTab: (tab: Tab) => void;
+  searchOpen: boolean;
+  /** Category the add-item dialog targets; null when closed. */
+  addItemFor: string | null;
+  onboardingStep: number;
   set: (patch: Partial<UIState>) => void;
-  toggleExpanded: (folderId: string, value?: boolean) => void;
-  toggleTag: (tag: string) => void;
-  setViewport: (folderId: string, vp: Viewport) => void;
+  toast: (t: Omit<Toast, "id"> & { id?: string }) => string;
+  dismissToast: (id: string) => void;
 }
 
-export const useUI = create<UIState>()(
-  persist(
-    (set, get) => ({
-      view: { kind: "folder", folderId: DEFAULT_FOLDER_ID },
-      tab: "focus",
-      sidebarCollapsed: false,
-      theme: "system",
-      drawerOpen: false,
-      expanded: { "f-work": true },
-      openCardId: null,
-      openNotebookId: null,
-      renamingFolderId: null,
-      settingsOpen: false,
-      notebookLayout: "grid",
-      cardSort: "updated",
-      tagFilter: [],
-      search: "",
-      fading: {},
-      viewports: {},
+let n = 0;
 
-      openFolder: (folderId, tab) =>
-        set({
-          view: { kind: "folder", folderId },
-          tab: tab ?? get().tab,
-          tagFilter: [],
-          openNotebookId: null,
-          drawerOpen: false,
-        }),
+export const useUI = create<UIState>()((set, get) => ({
+  toasts: [],
+  settingsOpen: false,
+  searchOpen: false,
+  addItemFor: null,
+  onboardingStep: 0,
+  set: (patch) => set(patch),
+  toast: ({ id = `t${++n}`, ...t }) => {
+    const toasts = get().toasts.filter((x) => x.id !== id);
+    set({ toasts: [...toasts, { id, ...t }] });
+    if (!t.sticky) setTimeout(() => get().dismissToast(id), 5000);
+    return id;
+  },
+  dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
+}));
 
-      openQuickView: (kind) =>
-        set({ view: { kind }, openNotebookId: null, tagFilter: [], drawerOpen: false }),
-
-      setTab: (tab) => set({ tab, openNotebookId: null }),
-
-      set: (patch) => set(patch),
-
-      toggleExpanded: (folderId, value) =>
-        set({ expanded: { ...get().expanded, [folderId]: value ?? !get().expanded[folderId] } }),
-
-      toggleTag: (tag) => {
-        const cur = get().tagFilter;
-        set({ tagFilter: cur.includes(tag) ? cur.filter((t) => t !== tag) : [...cur, tag] });
-      },
-
-      setViewport: (folderId, vp) => set({ viewports: { ...get().viewports, [folderId]: vp } }),
-    }),
-    {
-      name: "notes.ui.v1",
-      version: 1,
-      storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({
-        view: s.view,
-        tab: s.tab,
-        sidebarCollapsed: s.sidebarCollapsed,
-        theme: s.theme,
-        expanded: s.expanded,
-        notebookLayout: s.notebookLayout,
-        cardSort: s.cardSort,
-        viewports: s.viewports,
-      }),
-    },
-  ),
-);
+/** For non-React code. */
+export const toast = (t: Omit<Toast, "id"> & { id?: string }) => useUI.getState().toast(t);
+export const dismissToast = (id: string) => useUI.getState().dismissToast(id);
