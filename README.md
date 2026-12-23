@@ -43,21 +43,6 @@ npm run build      # production bundle in dist/
 npm test           # Vitest (on Windows, run from the drive-letter path, e.g. D:\…)
 ```
 
-## Cloud sync (optional)
-
-Without any configuration the app is local-only. Point it at a [Supabase](https://supabase.com) project and an **Account** group appears in Settings: sign in with a magic link or Google, and your library (PDFs included) syncs across devices. Everything still lives on each device; the cloud is a second copy.
-
-1. Create a Supabase project, then push the schema (`supabase/migrations`):
-   ```sh
-   npx supabase login
-   npm run db:link -- --project-ref <ref>
-   npm run db:push
-   ```
-2. In the Supabase dashboard, **Authentication → URL configuration**: set the site URL (and add every URL you deploy to under redirect URLs) — magic links send people back there. Optionally enable Google under **Authentication → Providers**.
-3. Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Settings → API). Set the same two variables in Vercel; the names the Vercel Supabase integration creates (`SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, …) work as well.
-
-How it works: every local write is stamped and queued; the queue is pushed in dependency order and changes are pulled per table from a cursor, last write wins. Deletes travel as tombstones, and file bytes go to a private Storage bucket and are fetched on demand on other devices.
-
 ## Built with
 
 React 19, TypeScript, Vite 8, Tailwind 4, Radix primitives, dnd-kit, Tiptap, pdf.js, Dexie.
