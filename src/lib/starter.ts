@@ -125,7 +125,7 @@ const GETTING_STARTED: Template = {
   canvas: "Ideas board",
   notes: [
     { text: note("Welcome", "This is a note card. Double-click to edit it, drag it to move it, pull the corner to resize."), x: -390, y: -170 },
-    { text: note("Add cards", "Right-click a free spot on the canvas to add a note, an item from your library, an image or a video."), x: -110, y: -170 },
+    { text: note("Add cards", "Right-click a free spot to add a note, a paper, an image or a video."), x: -110, y: -170 },
     { text: note("Item cards", "The card on the right is the welcome paper. Click its title to open it in the reader."), x: -390, y: 10 },
     { text: note("Pan and zoom", "Hold Space and drag to pan. Scroll to zoom. Everything is saved as you go."), x: -110, y: 10 },
   ],

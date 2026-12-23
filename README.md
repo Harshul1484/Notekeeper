@@ -17,7 +17,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/library.webp" alt="A category in Notekeeper: author chips, new items, and paper cards" width="1000">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mockup-library-dark.webp">
+    <img src="docs/assets/mockup-library-light.webp" alt="A category in Notekeeper: author chips, new items, and paper cards" width="1000">
+  </picture>
 </p>
 
 ## Contents
@@ -44,7 +47,10 @@ Nested, colored categories you can drag to sort and nest. Items show as cards or
 ### Reader
 
 <p align="center">
-  <img src="docs/assets/reader.webp" alt="The reader with a highlighted passage and its annotation card" width="1000">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mockup-reader-dark.webp">
+    <img src="docs/assets/mockup-reader-light.webp" alt="The reader with a highlighted passage and its annotation card" width="1000">
+  </picture>
 </p>
 
 PDF pages with real text selection. Select to highlight in five colors, hold **Alt** and drag for an area highlight, and every highlight becomes an annotation card with comments and AI quick actions (*Explain*, *Why*, *Define*). A slim scrollbar marks your annotations, zoom is one click, and the reader remembers where you stopped and how far you've read.
@@ -56,13 +62,19 @@ Beside the reader (or on its own): **Ask AI** threads about the paper, free-form
 ### Notebooks and canvases
 
 <p align="center">
-  <img src="docs/assets/notebook.webp" alt="A notebook page with the floating format toolbar" width="1000">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mockup-notebook-dark.webp">
+    <img src="docs/assets/mockup-notebook-light.webp" alt="A notebook page with headings, a bulleted list and a checklist" width="1000">
+  </picture>
 </p>
 
 Notebooks hold pages written in a rich-text editor with a floating format toolbar and `@` mentions of your items; each page keeps its own sources and a *Talk to AI* thread. Canvases are a zoomable dotted surface for notes, images, videos and items.
 
 <p align="center">
-  <img src="docs/assets/canvas.webp" alt="A canvas with note cards" width="1000">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mockup-canvas-dark.webp">
+    <img src="docs/assets/mockup-canvas-light.webp" alt="A canvas with note cards and a paper card" width="1000">
+  </picture>
 </p>
 
 ### Discover and Listen
