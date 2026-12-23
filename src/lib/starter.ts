@@ -1,8 +1,9 @@
 import { WORLD } from "../components/canvas/view";
 import { addNode, createCanvas, updateCanvas } from "../db/canvases";
 import { addPage, addSource, createNotebook, pagesOf, updateNotebook, updatePage } from "../db/notebooks";
-import { addAttachment, createCategory, createItem, putFile, toggleReadingList } from "../db/repo";
+import { addAttachment, createCategory, createItem, deleteItemPermanently, putFile, toggleReadingList } from "../db/repo";
 import { db, type Category, type NotekeeperDB } from "../db/schema";
+import { stamp } from "../sync/capture";
 import { makePdf, type PdfPage } from "./minipdf";
 import { randomPageColor } from "./pageColor";
 
@@ -241,5 +242,88 @@ export async function applyTemplate(id: TemplateId, d: NotekeeperDB = db) {
 export async function seedFirstRun(d: NotekeeperDB = db) {
   const counts = await Promise.all([d.items.count(), d.notebooks.count(), d.canvases.count()]);
   if (counts.some(Boolean)) return null;
-  return (await applyTemplate("getting-started", d)).id;
+  const cat = await applyTemplate("getting-started", d);
+  // stamp() is the clock rows are stamped with, so any later edit is newer than `at`.
+  localStorage.setItem(OWN_STARTER, JSON.stringify({ id: cat.id, at: stamp() }));
+  return cat.id;
+}
+
+/** The Getting started this device seeded on first run, and when seeding finished. */
+const OWN_STARTER = "notekeeper.starter";
+
+function ownStarter(): { id: string; at: string } | null {
+  try {
+    return JSON.parse(localStorage.getItem(OWN_STARTER) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+const oldestFirst = (a: Category, b: Category) => (a.created_at ?? "").localeCompare(b.created_at ?? "") || a.id.localeCompare(b.id);
+
+/**
+ * Every new device seeds its own Getting started, so an account used on two of them would end up with two.
+ * After a pull, a device removes the copy it seeded itself when an older Getting started exists and its own is
+ * untouched. Only the newer copy goes, and only by the device that made it, so two devices can't both remove
+ * theirs and no one's work is lost. Once the copy has been used or removed, the check stops for good.
+ */
+export async function dropDuplicateStarter(d: NotekeeperDB = db) {
+  const own = ownStarter();
+  if (!own) return false;
+  const forget = () => {
+    localStorage.removeItem(OWN_STARTER);
+    return false;
+  };
+  const cat = await d.categories.get(own.id);
+  if (!cat || !(await untouched(d, cat, own.at))) return forget();
+  const welcome = GETTING_STARTED.item!.title;
+  const older = await d.categories.filter((c) => c.name === GETTING_STARTED.name && !c.parent_category_id && oldestFirst(c, cat) < 0).toArray();
+  for (const c of older) {
+    if (!(await d.items.where("category_id").equals(c.id).filter((i) => i.title === welcome).first())) continue;
+    await removeStarter(d, cat.id);
+    forget();
+    return true;
+  }
+  return false;
+}
+
+/** Nothing added, edited, highlighted, noted or discussed since the pack was seeded at `at`. Reading it doesn't count. */
+async function untouched(d: NotekeeperDB, cat: Category, at: string) {
+  const t = GETTING_STARTED;
+  const edited = (r: { updated_at?: string }) => (r.updated_at ?? "") > at;
+  if (edited(cat) || (await d.categories.where("parent_category_id").equals(cat.id).count()) || (await d.threads.where("category_id").equals(cat.id).count())) return false;
+  const items = await d.items.where("category_id").equals(cat.id).toArray();
+  if (items.length !== 1 || items[0].title !== t.item!.title) return false;
+  const item = items[0].id;
+  for (const tbl of [d.annotations, d.notes, d.threads]) if (await tbl.where("item_id").equals(item).count()) return false;
+  const notebooks = await d.notebooks.where("category_id").equals(cat.id).toArray();
+  const canvases = await d.canvases.where("category_id").equals(cat.id).toArray();
+  if (notebooks.length !== 1 || canvases.length !== 1 || edited(notebooks[0]) || edited(canvases[0])) return false;
+  const pages = await d.pages.where("notebook_id").equals(notebooks[0].id).toArray();
+  if (pages.length !== t.pages.length || pages.some(edited)) return false;
+  const pageIds = pages.map((p) => p.id);
+  if ((await d.page_threads.where("page_id").anyOf(pageIds).count()) || (await d.threads.where("page_id").anyOf(pageIds).count())) return false;
+  if ((await d.page_items.where("page_id").anyOf(pageIds).count()) !== 1) return false;
+  const nodes = await d.canvas_nodes.where("canvas_id").equals(canvases[0].id).toArray();
+  if (nodes.length !== t.notes.length + 1 || nodes.some(edited)) return false;
+  return !(await d.canvas_edges.where("canvas_id").equals(canvases[0].id).count());
+}
+
+/** Deletes a starter category with its paper, notebook and canvas, as ordinary writes so the removal syncs. */
+async function removeStarter(d: NotekeeperDB, id: string) {
+  await d.transaction("rw", d.tables, async () => {
+    for (const item of await d.items.where("category_id").equals(id).primaryKeys()) await deleteItemPermanently(item, d);
+    for (const nb of await d.notebooks.where("category_id").equals(id).primaryKeys()) {
+      const pages = await d.pages.where("notebook_id").equals(nb).primaryKeys();
+      await d.page_items.where("page_id").anyOf(pages).delete();
+      await d.pages.bulkDelete(pages);
+      await d.notebooks.delete(nb);
+    }
+    for (const cv of await d.canvases.where("category_id").equals(id).primaryKeys()) {
+      await d.canvas_edges.where("canvas_id").equals(cv).delete();
+      await d.canvas_nodes.where("canvas_id").equals(cv).delete();
+      await d.canvases.delete(cv);
+    }
+    await d.categories.delete(id);
+  });
 }
