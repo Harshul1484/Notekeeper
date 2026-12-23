@@ -1,8 +1,10 @@
 import Placeholder from "@tiptap/extension-placeholder";
 import { Mark, Node, mergeAttributes } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
+import TaskItem from "@tiptap/extension-task-item";
+import TaskList from "@tiptap/extension-task-list";
 
-/** Marks the desktop's format popup offers that StarterKit lacks; toggled with `toggleMark("subscript")`. */
+/** Marks the format popup offers that StarterKit lacks; toggled with `toggleMark("subscript")`. */
 const Subscript = Mark.create({
   name: "subscript",
   excludes: "superscript",
@@ -36,7 +38,7 @@ export const Mention = Node.create({
   ],
 });
 
-export const editorExtensions = (placeholder: string) => [StarterKit, Subscript, Superscript, Mention, Placeholder.configure({ placeholder })];
+export const editorExtensions = (placeholder: string) => [StarterKit, TaskList, TaskItem.configure({ nested: true }), Subscript, Superscript, Mention, Placeholder.configure({ placeholder })];
 
 /** The `@query` being typed before the cursor, if any. */
 export function mentionQuery(text: string) {

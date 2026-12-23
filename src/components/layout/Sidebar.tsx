@@ -2,7 +2,7 @@ import { DndContext, DragOverlay, PointerSensor, closestCenter, useDroppable, us
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import * as ContextMenu from "@radix-ui/react-context-menu";
-import { RiAddLine, RiChat3Line, RiDeleteBinLine, RiFileTextLine, RiInputCursorMove, RiLayoutGridLine, RiPencilLine, RiSettings3Line } from "@remixicon/react";
+import { RiAddLine, RiChat3Line, RiDeleteBinLine, RiFileTextLine, RiInputCursorMove, RiLayoutGridLine, RiMagicLine, RiPencilLine, RiSettings3Line } from "@remixicon/react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useNavigate, useParams } from "react-router";
@@ -11,8 +11,9 @@ import { createCategory, nestCategory, reorderCategories, sortByPosition, update
 import { cn } from "../../lib/util";
 import { useUI } from "../../store/ui";
 import { menuContentClass, menuItemClass, menuSeparatorClass } from "../ui/menu";
+import { Tooltip } from "../ui/Tooltip";
 
-/** "New category", then "New category 2", … like the desktop. */
+/** "New category", then "New category 1", "New category 2", … */
 function nextName(all: Category[]) {
   const taken = new Set(all.map((c) => c.name));
   if (!taken.has("New category")) return "New category";
@@ -156,6 +157,11 @@ export function Sidebar() {
           <button type="button" onClick={newCategory} className="t12 -ml-[5px] flex items-center rounded-[7px] px-[9px] py-[5px] leading-[14px] text-ink hover:bg-bg-2">
             New category <RiAddLine className="ml-[5px] h-[10px] w-[10px]" />
           </button>
+          <Tooltip label="Start from a template">
+            <button type="button" aria-label="Start from a template" onClick={() => set({ templatesOpen: true })} className="t12 mr-[14px] ml-auto grid size-6 place-items-center rounded-[7px] text-ink-2 hover:bg-bg-2 hover:text-ink">
+              <RiMagicLine className="size-[14px]" />
+            </button>
+          </Tooltip>
         </div>
       </div>
       <div className="group/footer relative mt-auto -ml-[9px] flex flex-col items-start justify-end gap-[5px]" role="region" aria-label="Sidebar footer actions">

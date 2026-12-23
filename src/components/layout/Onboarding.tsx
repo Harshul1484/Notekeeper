@@ -1,5 +1,7 @@
 import { RiAddLine, RiSparklingFill } from "@remixicon/react";
+import { useNavigate } from "react-router";
 import { useSettings } from "../../lib/settings";
+import { seedFirstRun } from "../../lib/starter";
 import { cn } from "../../lib/util";
 import { useUI } from "../../store/ui";
 import { Logo } from "../ui/Logo";
@@ -12,9 +14,15 @@ const nextClass =
 export function Onboarding() {
   const step = useUI((s) => s.onboardingStep);
   const setUI = useUI((s) => s.set);
+  const navigate = useNavigate();
   const finish = () => {
     useSettings.getState().set({ onboarded: true });
     setUI({ onboardingStep: 0 });
+    // An empty library gets the Getting started tour.
+    // The tour is a convenience: if seeding fails the app is still usable, so log rather than block.
+    seedFirstRun()
+      .then((id) => id && navigate(`/category/${id}`))
+      .catch((err) => console.warn("Starter pack not added", err));
   };
   const next = () => (step < STEPS - 1 ? setUI({ onboardingStep: step + 1 }) : finish());
   const openSettings = () => {

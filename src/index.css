@@ -33,7 +33,7 @@
   --font-ui: "Inter Variable", Inter, sans-serif;
   --font-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  /* Dialog chrome (used by components/ui/Modal): the desktop dims with black at 60%. */
+  /* Dialog chrome (used by components/ui/Modal): dims with black at 60%. */
   --overlay: rgba(0, 0, 0, 0.6);
   --shadow-modal: rgba(14, 18, 22, 0.35) 0 10px 38px -10px, rgba(14, 18, 22, 0.2) 0 10px 20px -15px;
 }
@@ -283,7 +283,7 @@
   background: var(--background-color-secondary);
 }
 
-/* Item notes editor (Tiptap): placeholder is a ::before on the first empty paragraph, as in the desktop. */
+/* Item notes editor (Tiptap): placeholder is a ::before on the first empty paragraph. */
 .notes-editor p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   color: var(--text-color-secondary);
@@ -313,13 +313,13 @@
   50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 20%, transparent); }
 }
 
-/* Notebook pages and canvas notes share the notes editor; these add the desktop's mention chip, sub/sup, strike and code block looks. */
+/* Notebook pages and canvas notes share the notes editor; these add the mention chip, sub/sup, strike and code block looks. */
 .notes-editor .mention { background: rgba(24, 119, 232, 0.2); font-weight: 500; font-size: 0.95em; padding: 2px 4px; border-radius: 7px; cursor: pointer; }
 .notes-editor s { color: var(--text-color-secondary); }
 .notes-editor sub, .notes-editor sup { font-size: 0.75em; }
 .notes-editor pre { font-family: var(--font-mono); font-size: 0.9em; background: var(--background-color-secondary); border-radius: 8px; padding: 10px 12px; margin: 0 0 0.5em; white-space: pre-wrap; }
 .notes-editor pre code { background: none; padding: 0; }
-/* Notebook sidebar slides in from the right, as on the desktop. */
+/* Notebook sidebar slides in from the right. */
 .anim-slide-left { animation: slideLeft 0.25s ease-out; }
 @keyframes slideLeft {
   from { opacity: 0; transform: translateX(100px); }
@@ -417,5 +417,13 @@
 .dark .canvas-dotgrid {
   background-image: radial-gradient(circle, rgba(255, 255, 255, 0.14) 1.2px, transparent 1.3px);
 }
-/* Fillets appear only beside the active tab (and at the row's end), as on the desktop. */
+/* Fillets appear only beside the active tab (and at the row's end). */
 .folder-tab:not(.active):not(.last):not(:has(+ .folder-tab.active)) .corner-right { display: none; }
+
+/* Task lists in notebook pages and note cards: a checkbox beside each item, done items struck through. */
+.notes-editor ul[data-type="taskList"] { list-style: none; padding-left: 2px; }
+.notes-editor ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 8px; }
+.notes-editor ul[data-type="taskList"] li > label { flex: 0 0 auto; margin-top: 4px; user-select: none; }
+.notes-editor ul[data-type="taskList"] li > label input { all: revert; width: 15px; height: 15px; accent-color: var(--primary-color); cursor: pointer; }
+.notes-editor ul[data-type="taskList"] li > div { flex: 1 1 auto; min-width: 0; }
+.notes-editor ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--text-color-secondary); text-decoration: line-through; }

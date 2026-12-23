@@ -17,6 +17,7 @@ interface UIState {
   searchOpen: boolean;
   /** Category the add-item dialog targets; null when closed. */
   addItemFor: string | null;
+  templatesOpen: boolean;
   onboardingStep: number;
   set: (patch: Partial<UIState>) => void;
   toast: (t: Omit<Toast, "id"> & { id?: string }) => string;
@@ -30,6 +31,7 @@ export const useUI = create<UIState>()((set, get) => ({
   settingsOpen: false,
   searchOpen: false,
   addItemFor: null,
+  templatesOpen: false,
   onboardingStep: 0,
   set: (patch) => set(patch),
   toast: ({ id = `t${++n}`, ...t }) => {
