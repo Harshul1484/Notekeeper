@@ -1,6 +1,7 @@
 import { liveQuery } from "dexie";
 import { create } from "zustand";
 import { db as appDb, UNCATEGORIZED_NAME, type NotekeeperDB, type StoredFile } from "../db/schema";
+import { dropDuplicateStarter } from "../lib/starter";
 import { markRemote, outboxId, stamp, SYNC_TABLES, type OutboxRow, type SyncTable } from "./capture";
 import { removeFiles, setFileSource, uploadFile, type SyncCtx } from "./files";
 import { supabase } from "./supabase";
@@ -290,11 +291,20 @@ export function startSync(uid: string, client = supabase!, d = appDb) {
       }
     });
 
+  // Nothing goes up until the first pull has run: on a new device that is what spots a starter pack the account already has.
+  let firstPullDone!: () => void;
+  const firstPull = new Promise<void>((r) => (firstPullDone = r));
   const channel = client.channel(`user:${uid}`, { config: { private: true } });
   const doPush = guarded(async () => {
+    await firstPull;
     if (await push(ctx)) void channel.send({ type: "broadcast", event: "changed", payload: { type: "changed", device } }).catch(() => undefined);
   }, () => void doPush());
-  const doPull = guarded(() => pull(ctx), () => void doPull());
+  const doPull = guarded(async () => {
+    await pull(ctx);
+    // Run after every pull, not just the first: another device can sign in at any time.
+    await mergeDefaultCategories(d);
+    await dropDuplicateStarter(d);
+  }, () => void doPull());
   const schedulePush = debounce(() => void doPush(), 1000);
   const schedulePull = debounce(() => void doPull(), 2000);
   const wake = () => {
@@ -318,16 +328,18 @@ export function startSync(uid: string, client = supabase!, d = appDb) {
   refresh();
 
   void (async () => {
-    // First sign-in on this device (or another account): everything local goes up, then everything remote comes down.
+    // First sign-in on this device (or another account): everything remote comes down, then everything local goes up.
+    // Pulling first lets this device drop its own untouched starter pack if the account already has one.
     const owner = (await d.sync_state.get("user"))?.value;
     if (owner !== uid) {
       await d.sync_state.clear();
       await d.sync_state.put({ key: "user", value: uid });
+      await doPull();
       await seedOutbox(d);
     } else set({ lastSyncedAt: ((await d.sync_state.get("lastPullAt"))?.value as string | undefined) ?? null });
+    firstPullDone();
     await doPush();
     await doPull();
-    await mergeDefaultCategories(d);
   })();
 
   return () => {

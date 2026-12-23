@@ -1,13 +1,21 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Dexie from "dexie";
 import { Blob as NodeBlob } from "node:buffer";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setItemAuthors } from "../db/items";
 import { createCategory, createItem, deleteCategory, deleteItemPermanently, getFile, getUncategorized, putFile, updateItem } from "../db/repo";
 import { NotekeeperDB, STORES } from "../db/schema";
 import { markRemote } from "./capture";
-import { mergeDefaultCategories, pull, push, seedOutbox, type SyncCtx } from "./engine";
+import { seedFirstRun } from "../lib/starter";
+import { mergeDefaultCategories, pull, push, seedOutbox, startSync, type SyncCtx } from "./engine";
 import { setFileSource } from "./files";
+
+// pdf.js needs a real canvas for the starter pack's cover; stand in with a stub PNG.
+vi.mock("../lib/pdf", () => ({
+  loadPdf: async () => ({}),
+  renderPageToBlob: async () => new Blob(["png"], { type: "image/png" }),
+  closePdf: () => undefined,
+}));
 
 type Row = Record<string, any>;
 const UID = "u1";
@@ -309,4 +317,32 @@ describe("merge", () => {
     expect(cloud.tbl("categories").has(mine.id)).toBe(false);
     expect(cloud.tombstones.some((x) => x.table_name === "categories" && x.row_id === mine.id)).toBe(true);
   });
+});
+
+describe("first sign-in", () => {
+  it("pulls before anything goes up, so a new device's untouched starter pack never reaches an account that has one", async () => {
+    // Device A seeded Getting started and synced it.
+    const a = new NotekeeperDB(`test-${Math.random()}`);
+    await a.open();
+    const kept = (await seedFirstRun(a))!;
+    await seedOutbox(a);
+    await push({ client: cloud.client, db: a, uid: UID });
+    cloud.calls.length = 0;
+
+    // Device B seeds its own copy, then signs in to the same account.
+    await new Promise((r) => setTimeout(r, 5));
+    const dropped = (await seedFirstRun(d))!;
+    const stop = startSync(UID, cloud.client, d);
+    await vi.waitFor(async () => {
+      expect(cloud.calls.some((c) => c.startsWith("upsert:"))).toBe(true);
+      expect(await d.outbox.count()).toBe(0);
+    }, { timeout: 10_000 });
+    stop();
+
+    const firstUpsert = cloud.calls.findIndex((c) => c.startsWith("upsert:"));
+    expect(cloud.calls.findIndex((c) => c.startsWith("select:"))).toBeLessThan(firstUpsert);
+    expect([...cloud.tbl("categories").keys()]).toEqual([kept]);
+    expect(await d.categories.toCollection().primaryKeys()).toEqual([kept]);
+    expect(cloud.calls.some((c) => c.startsWith("upload:") && c.includes(dropped))).toBe(false);
+  }, 15_000);
 });

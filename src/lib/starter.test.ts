@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pagesOf } from "../db/notebooks";
 import { NotekeeperDB } from "../db/schema";
+import { markRemote } from "../sync/capture";
 import { makePdf } from "./minipdf";
-import { applyTemplate, seedFirstRun, TEMPLATES } from "./starter";
+import { applyTemplate, dropDuplicateStarter, seedFirstRun, TEMPLATES } from "./starter";
 
 // pdf.js needs a real canvas for the cover; stand in with a stub PNG.
 vi.mock("./pdf", () => ({
@@ -75,5 +76,53 @@ describe("seedFirstRun", () => {
     await e.canvases.add({ id: "c", name: "x", description: null, category_id: "k", created_at: "", updated_at: "" });
     expect(await seedFirstRun(e)).toBeNull();
     expect(await e.categories.filter((c) => c.name === "Getting started").count()).toBe(0);
+  });
+});
+
+describe("dropDuplicateStarter", () => {
+  /** Another device's Getting started, as a pull would bring it in: older than this device's own copy. */
+  const pulledOlderCopy = async () => {
+    const other = await applyTemplate("getting-started", d);
+    await d.categories.update(other.id, { created_at: "2026-01-01T00:00:00.000Z" });
+    return other.id;
+  };
+  const gettingStarted = () => d.categories.filter((c) => c.name === "Getting started").primaryKeys();
+  beforeEach(() => localStorage.clear());
+
+  it("removes this device's untouched copy, with its paper, notebook and canvas, when an older one exists", async () => {
+    const own = (await seedFirstRun(d))!;
+    const other = await pulledOlderCopy();
+    expect(await dropDuplicateStarter(d)).toBe(true);
+    expect(await gettingStarted()).toEqual([other]);
+    expect([await d.items.count(), await d.notebooks.count(), await d.canvases.count(), await d.reading_list.count()]).toEqual([1, 1, 1, 1]);
+    expect(await d.categories.get(own)).toBeUndefined();
+    // Removals go out like any other change.
+    expect(await d.outbox.where("[table+id]").equals(["categories", own]).first()).toMatchObject({ op: "delete" });
+    expect(await dropDuplicateStarter(d)).toBe(false);
+  });
+
+  it("keeps a copy that has been worked in, and stops checking", async () => {
+    const own = (await seedFirstRun(d))!;
+    const [nb] = await d.notebooks.where("category_id").equals(own).toArray();
+    const [page] = await pagesOf(nb.id, d);
+    await d.pages.update(page.id, { content: "<p>My notes</p>" });
+    await pulledOlderCopy();
+    expect(await dropDuplicateStarter(d)).toBe(false);
+    expect((await gettingStarted()).length).toBe(2);
+    expect(localStorage.getItem("notekeeper.starter")).toBeNull();
+  });
+
+  it("keeps this device's copy when it is the older one, or when it is the only one", async () => {
+    const own = (await seedFirstRun(d))!;
+    expect(await dropDuplicateStarter(d)).toBe(false);
+    // Backdate without stamping, so the copy still counts as untouched.
+    await d.transaction("rw", d.categories, (tx) => {
+      markRemote(tx);
+      return d.categories.update(own, { created_at: "2025-01-01T00:00:00.000Z" });
+    });
+    await pulledOlderCopy();
+    expect(await dropDuplicateStarter(d)).toBe(false);
+    expect((await gettingStarted()).length).toBe(2);
+    expect(localStorage.getItem("notekeeper.starter")).toContain(own);
   });
 });
