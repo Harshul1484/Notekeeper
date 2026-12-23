@@ -83,5 +83,7 @@ const cat = id("cat"), item = id("item");
   check("realtime foreign topic is rejected", (await sub(a.c, `user:${b.uid}`)) !== "SUBSCRIBED");
 }
 await a.c.from("categories").delete().eq("id", cat);
+await new Promise((r) => setTimeout(r, 300));
+await Promise.all([a.c.removeAllChannels(), b.c.removeAllChannels()]);
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);
