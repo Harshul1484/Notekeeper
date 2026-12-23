@@ -1,7 +1,6 @@
 -- Notekeeper schema: the same tables and fields the app keeps locally, per user.
 -- Every table gains user_id (row ownership for RLS) and updated_at (delta sync, last write wins).
 
-create extension if not exists pgcrypto;
 
 -- ---------- helpers ----------
 
@@ -28,8 +27,10 @@ create table public.categories (
   count integer not null default 0,
   position integer not null default 0,
   created_at timestamptz,
-  parent_category_id text references public.categories(id) on delete set null,
-  updated_at timestamptz not null default now()
+  parent_category_id text,
+  updated_at timestamptz not null default now(),
+  foreign key (parent_category_id, user_id) references public.categories (id, user_id) on delete set null,
+  unique (id, user_id)
 );
 
 create table public.items (
@@ -51,14 +52,16 @@ create table public.items (
   pages text,
   keywords text,
   series text,
-  category_id text not null references public.categories(id) on delete cascade,
+  category_id text not null,
   views integer not null default 0,
   deleted_at timestamptz,
   created_at timestamptz not null default now(),
   time_spent integer not null default 0,
   progress real not null default 0,
   audio_summary integer not null default 0,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (category_id, user_id) references public.categories (id, user_id) on delete cascade,
+  unique (id, user_id)
 );
 
 create table public.authors (
@@ -68,27 +71,31 @@ create table public.authors (
   last_name text,
   link text,
   bio text,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  unique (id, user_id)
 );
 
 create table public.items_authors (
-  item_id text not null references public.items(id) on delete cascade,
-  author_id text not null references public.authors(id) on delete cascade,
+  item_id text not null,
+  author_id text not null,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   updated_at timestamptz not null default now(),
-  primary key (item_id, author_id)
+  primary key (item_id, author_id),
+  foreign key (item_id, user_id) references public.items (id, user_id) on delete cascade,
+  foreign key (author_id, user_id) references public.authors (id, user_id) on delete cascade
 );
 
 create table public.attachments (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  item_id text not null references public.items(id) on delete cascade,
+  item_id text not null,
   file_path text not null default '',
   url text not null default '',
   type text not null,
   title text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (item_id, user_id) references public.items (id, user_id) on delete cascade
 );
 
 create table public.annotations (
@@ -98,10 +105,12 @@ create table public.annotations (
   comment text,
   content jsonb not null default '{}'::jsonb,
   position jsonb not null default '{}'::jsonb,
-  item_id text not null references public.items(id) on delete cascade,
+  item_id text not null,
   color text not null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (item_id, user_id) references public.items (id, user_id) on delete cascade,
+  unique (id, user_id)
 );
 
 create table public.comments (
@@ -109,21 +118,23 @@ create table public.comments (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   is_ai boolean not null default false,
   parent_id text,
-  annotation_id text not null references public.annotations(id) on delete cascade,
+  annotation_id text not null,
   prompt text,
   content jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (annotation_id, user_id) references public.annotations (id, user_id) on delete cascade
 );
 
 create table public.notes (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  item_id text not null references public.items(id) on delete cascade,
+  item_id text not null,
   content text not null default '',
   content_summary text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (item_id, user_id) references public.items (id, user_id) on delete cascade
 );
 
 create table public.notebooks (
@@ -131,56 +142,69 @@ create table public.notebooks (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   title text not null,
   description text,
-  category_id text not null references public.categories(id) on delete cascade,
+  category_id text not null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (category_id, user_id) references public.categories (id, user_id) on delete cascade,
+  unique (id, user_id)
 );
 
 create table public.pages (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  notebook_id text not null references public.notebooks(id) on delete cascade,
+  notebook_id text not null,
   title text not null default '',
   content text not null default '',
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (notebook_id, user_id) references public.notebooks (id, user_id) on delete cascade,
+  unique (id, user_id)
 );
 
 create table public.threads (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   title text,
-  category_id text references public.categories(id) on delete cascade,
-  item_id text references public.items(id) on delete cascade,
-  page_id text references public.pages(id) on delete cascade,
+  category_id text,
+  item_id text,
+  page_id text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (category_id, user_id) references public.categories (id, user_id) on delete cascade,
+  foreign key (item_id, user_id) references public.items (id, user_id) on delete cascade,
+  foreign key (page_id, user_id) references public.pages (id, user_id) on delete cascade,
+  unique (id, user_id)
 );
 
 create table public.messages (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  thread_id text not null references public.threads(id) on delete cascade,
+  thread_id text not null,
   is_ai boolean not null default false,
   content text not null default '',
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (thread_id, user_id) references public.threads (id, user_id) on delete cascade
 );
 
 create table public.page_items (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  page_id text not null references public.pages(id) on delete cascade,
-  item_id text not null references public.items(id) on delete cascade,
-  updated_at timestamptz not null default now()
+  page_id text not null,
+  item_id text not null,
+  updated_at timestamptz not null default now(),
+  foreign key (page_id, user_id) references public.pages (id, user_id) on delete cascade,
+  foreign key (item_id, user_id) references public.items (id, user_id) on delete cascade
 );
 
 create table public.page_threads (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  page_id text not null references public.pages(id) on delete cascade,
-  thread_id text not null references public.threads(id) on delete cascade,
-  updated_at timestamptz not null default now()
+  page_id text not null,
+  thread_id text not null,
+  updated_at timestamptz not null default now(),
+  foreign key (page_id, user_id) references public.pages (id, user_id) on delete cascade,
+  foreign key (thread_id, user_id) references public.threads (id, user_id) on delete cascade
 );
 
 create table public.canvases (
@@ -188,15 +212,17 @@ create table public.canvases (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   name text not null,
   description text,
-  category_id text not null references public.categories(id) on delete cascade,
+  category_id text not null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (category_id, user_id) references public.categories (id, user_id) on delete cascade,
+  unique (id, user_id)
 );
 
 create table public.canvas_nodes (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  canvas_id text not null references public.canvases(id) on delete cascade,
+  canvas_id text not null,
   type text not null,
   x double precision not null default 0,
   y double precision not null default 0,
@@ -205,53 +231,61 @@ create table public.canvas_nodes (
   color text,
   content jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (canvas_id, user_id) references public.canvases (id, user_id) on delete cascade,
+  unique (id, user_id)
 );
 
 create table public.canvas_edges (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  canvas_id text not null references public.canvases(id) on delete cascade,
-  from_node text not null references public.canvas_nodes(id) on delete cascade,
+  canvas_id text not null,
+  from_node text not null,
   from_side text not null,
   from_end text not null default 'none',
-  to_node text not null references public.canvas_nodes(id) on delete cascade,
+  to_node text not null,
   to_side text not null,
   to_end text not null default 'arrow',
   color text,
   label text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (canvas_id, user_id) references public.canvases (id, user_id) on delete cascade,
+  foreign key (from_node, user_id) references public.canvas_nodes (id, user_id) on delete cascade,
+  foreign key (to_node, user_id) references public.canvas_nodes (id, user_id) on delete cascade
 );
 
 create table public.reading_list (
-  item_id text primary key references public.items(id) on delete cascade,
+  item_id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   list_order integer not null default 0,
   notes text,
   added_at timestamptz not null default now(),
   finished_at timestamptz,
   deadline_at timestamptz,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (item_id, user_id) references public.items (id, user_id) on delete cascade
 );
 
 create table public.playlist (
-  item_id text primary key references public.items(id) on delete cascade,
+  item_id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   queue_order integer not null default 0,
   play_progress real not null default 0,
   added_at timestamptz not null default now(),
   played_at timestamptz,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (item_id, user_id) references public.items (id, user_id) on delete cascade
 );
 
 create table public.recents (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  item_id text not null references public.items(id) on delete cascade,
+  item_id text not null,
   position integer not null default 0,
   viewed_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (item_id, user_id) references public.items (id, user_id) on delete cascade
 );
 
 -- File metadata; the bytes live in the `files` storage bucket at <user_id>/<id>.
