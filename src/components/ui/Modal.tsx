@@ -19,8 +19,8 @@ export function Modal({ onClose, children, className, style, label }: Props) {
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="anim-fade fixed inset-0 z-[60] bg-(--overlay) backdrop-blur-[2px]" />
-        <div className="pointer-events-none fixed inset-0 z-[60] grid place-items-center p-3 sm:p-6">
+        <Dialog.Overlay className="anim-fade fixed inset-0 z-[100] bg-(--overlay) backdrop-blur-[2px]" />
+        <div className="pointer-events-none fixed inset-0 z-[150] grid place-items-center p-3 sm:p-6">
           <Dialog.Content
             aria-describedby={undefined}
             // Keep Escape from also reaching the app's own shortcuts (e.g. closing a notebook).

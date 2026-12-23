@@ -1,90 +1,67 @@
-import { RiAddLine, RiBook2Line, RiLayoutGridLine, RiListUnordered } from "@remixicon/react";
-import { useMemo } from "react";
-import { cn } from "../../lib/util";
-import { createNotebookAndOpen } from "../../store/actions";
-import { useData } from "../../store/data";
-import { useUI } from "../../store/ui";
-import type { Folder } from "../../types";
-import { CARD_GRID } from "../focus/FocusTab";
-import { PillButton, PrimaryButton } from "../ui/Buttons";
-import { EmptyState } from "../ui/EmptyState";
-import { Tooltip } from "../ui/Tooltip";
-import { SectionLabel } from "../ui/SectionLabel";
-import { NotebookRow, NotebookTile } from "./NotebookTile";
+import { RiAddLine } from "@remixicon/react";
+import { useLiveQuery } from "dexie-react-hooks";
+import type { ReactNode } from "react";
+import { useNavigate } from "react-router";
+import { db } from "../../db/schema";
+import { createNotebook, notebooksIn } from "../../db/notebooks";
+import { relativeDay } from "../ai/ThreadChat";
 
-function LayoutToggle() {
-  const layout = useUI((s) => s.notebookLayout);
-  const set = useUI((s) => s.set);
-  const opt = (value: "grid" | "list", label: string, Icon: typeof RiListUnordered) => (
-    <Tooltip label={label}>
-      <button
-        type="button"
-        aria-label={label}
-        aria-pressed={layout === value}
-        onClick={() => set({ notebookLayout: value })}
-        className={cn(
-          "grid h-6 w-7 place-items-center rounded-md transition-colors duration-150",
-          layout === value ? "bg-panel text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]" : "text-muted hover:text-ink",
-        )}
-      >
-        <Icon size={14} />
-      </button>
-    </Tooltip>
-  );
+/** "Notebooks (N)  + Create ———" header shared by the notebooks and canvases tabs. */
+export function TabHead({ label, onCreate }: { label: string; onCreate: () => void }) {
   return (
-    <div className="flex rounded-lg border border-line bg-window p-0.5">
-      {opt("grid", "Grid view", RiLayoutGridLine)}
-      {opt("list", "List view", RiListUnordered)}
+    <div className="flex w-full cursor-default items-center gap-3.5 px-2.5 py-3 text-[.9em] font-[450] whitespace-nowrap">
+      {label}
+      <button type="button" onClick={onCreate} className="t12 flex items-center gap-[5px] rounded-pill border border-bg-2 py-[7px] pr-3 pl-[11px] leading-none font-normal hover:bg-bg-2">
+        <RiAddLine className="-mt-px h-[11px] w-[11px]" /> Create
+      </button>
+      <div className="my-5 h-px w-full flex-1 bg-bg-2" />
     </div>
   );
 }
 
-export function NotebooksTab({ folder }: { folder: Folder }) {
-  const all = useData((s) => s.notebooks);
-  const layout = useUI((s) => s.notebookLayout);
-  const set = useUI((s) => s.set);
-  const notebooks = useMemo(
-    () => all.filter((n) => n.folderId === folder.id).sort((a, b) => b.updatedAt - a.updatedAt),
-    [all, folder.id],
-  );
-  const open = (id: string) => set({ openNotebookId: id });
+export function TabEmpty({ children }: { children: ReactNode }) {
+  return <div className="flex w-full text-left text-[.9em] text-ink-2 opacity-70">{children}</div>;
+}
+
+export function Sep() {
+  return <span className="h-[3px] w-[3px] rounded-pill bg-ink-2 opacity-50" />;
+}
+
+export function NotebooksTab({ categoryId }: { categoryId: string }) {
+  const navigate = useNavigate();
+  const notebooks = useLiveQuery(() => notebooksIn(categoryId), [categoryId]);
+  const pageCounts = useLiveQuery(async () => {
+    const counts: Record<string, number> = {};
+    for (const p of await db.pages.toArray()) counts[p.notebook_id] = (counts[p.notebook_id] ?? 0) + 1;
+    return counts;
+  }, []);
+  if (!notebooks || !pageCounts) return null;
+
+  const create = async () => {
+    const nb = await createNotebook(categoryId);
+    navigate(`/category/${categoryId}/notebook/${nb.id}`);
+  };
 
   return (
-    <div className="flex flex-1 flex-col p-4 sm:p-5 md:p-6">
-      <SectionLabel right={<LayoutToggle />}>
-        <span>
-          Notebooks <span className="text-muted tabular-nums">({notebooks.length})</span>
-        </span>
-        <PillButton onClick={() => createNotebookAndOpen(folder.id)} title="New notebook" shortcut="N">
-          <RiAddLine size={14} className="text-muted" /> New
-        </PillButton>
-      </SectionLabel>
-
-      {notebooks.length === 0 ? (
-        <EmptyState
-          icon={RiBook2Line}
-          title="No notebooks yet"
-          description="Notebooks are for longer writing, like meeting notes, drafts, and plans, with checklists and images."
-          actions={
-            <PrimaryButton onClick={() => createNotebookAndOpen(folder.id)}>
-              <RiAddLine size={16} /> New notebook
-            </PrimaryButton>
-          }
-          shortcut="N"
-        />
-      ) : layout === "grid" ? (
-        <div className={cn(CARD_GRID, "mt-4")}>
-          {notebooks.map((n) => (
-            <NotebookTile key={n.id} notebook={n} folderName={folder.name} onOpen={() => open(n.id)} />
-          ))}
-        </div>
-      ) : (
-        <div className="mt-3 flex flex-col divide-y divide-line/70">
-          {notebooks.map((n) => (
-            <NotebookRow key={n.id} notebook={n} folderName={folder.name} onOpen={() => open(n.id)} />
-          ))}
-        </div>
-      )}
+    <div className="flex w-full flex-col">
+      <TabHead label={`Notebooks (${notebooks.length})`} onCreate={create} />
+      {notebooks.length === 0 && <TabEmpty>Explore questions, connect ideas across papers and items, take notes.</TabEmpty>}
+      <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(185px,1fr))] gap-3 pb-[5px]">
+        {notebooks.map((nb) => (
+          <button
+            key={nb.id}
+            type="button"
+            onClick={() => navigate(`/category/${categoryId}/notebook/${nb.id}`)}
+            className="t12 relative flex h-[245px] w-full flex-col justify-between gap-2 overflow-hidden rounded-[8px_8px_20px_20px] bg-card p-[5px] text-ink hover:bg-bg-2"
+          >
+            <div className="m-px h-px border-b border-bg-3" />
+            <div className="px-2 pb-2 text-center font-serif text-[1em] leading-[1.3] font-medium">{nb.title}</div>
+            <div className="flex items-center justify-center gap-1.5 px-2.5 py-[5px] text-[.8em] text-ink-2">
+              {pageCounts[nb.id] ?? 0} pages <Sep /> {relativeDay(nb.updated_at)}
+            </div>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
