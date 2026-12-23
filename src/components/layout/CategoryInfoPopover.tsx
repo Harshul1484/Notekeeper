@@ -42,7 +42,8 @@ export function CategoryInfoPopover({ category, itemCount }: { category: Categor
           sideOffset={8}
           className="anim-rise relative z-[105] w-[300px] rounded-xl border-2 border-line bg-bg p-1 shadow-[rgba(14,18,22,.15)_0_0_38px_-10px,rgba(14,18,22,.2)_0_10px_20px_-15px]"
         >
-          <div className="mx-3.5 my-[7px] flex items-center justify-between">
+          {/* Right margin keeps the item count clear of the close button. */}
+          <div className="my-[7px] mr-10 ml-3.5 flex items-center justify-between gap-2">
             <div className="flex items-center overflow-hidden text-[.9em] font-medium whitespace-nowrap">
               <div className="mr-2.5 h-[11px] w-[11px] rounded-pill transition-all duration-300" style={{ background: category.color }} />
               {category.name}
