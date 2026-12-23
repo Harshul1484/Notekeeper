@@ -196,9 +196,6 @@ export class NotekeeperDB extends Dexie {
         const at = now();
         return Promise.all(STAMPED_IN_V2.map((t) => tx.table(t).toCollection().modify((r) => { r.updated_at ??= at; }))).then(() => undefined);
       });
-    this.on("populate", () => {
-      void this.categories.add(uncategorized());
-    });
   }
 }
 

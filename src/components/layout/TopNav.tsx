@@ -3,7 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { db } from "../../db/schema";
-import { getUncategorized } from "../../db/repo";
+import { defaultCategory } from "../../db/repo";
 import { useUI } from "../../store/ui";
 import { cn } from "../../lib/util";
 import { AccountMenu } from "./AccountMenu";
@@ -29,7 +29,7 @@ export function TopNav({ crumb, right }: { crumb?: ReactNode; right?: ReactNode 
   // The pill shows on every top-level route; inside a category it's the round +.
   const isRoot = pathname.split("/").length === 2;
 
-  const openAdd = async () => set({ addItemFor: category?.id ?? (await getUncategorized()).id });
+  const openAdd = async () => set({ addItemFor: category?.id ?? (await defaultCategory()).id });
 
   return (
     <nav className="fixed top-0 z-[99] h-[59px] w-[calc(100vw-8px)] bg-[linear-gradient(var(--background-color)_50%,transparent_100%)] pr-[18px] pl-[20px] text-[14px] leading-none font-medium">

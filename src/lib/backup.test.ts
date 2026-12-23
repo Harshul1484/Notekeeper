@@ -32,13 +32,13 @@ describe("backup", () => {
 
     const zip = await exportBackup(src);
     const dst = await open();
-    await createItem((await dst.categories.toCollection().first())!.id, { title: "Replaced" }, dst);
+    await createItem((await createCategory({ name: "Old" }, dst)).id, { title: "Replaced" }, dst);
     const added = vi.spyOn(dst.files, "bulkAdd").mockResolvedValue("F1");
     await importBackup(zip, dst);
 
     expect((await dst.items.toArray()).map((i) => i.title)).toEqual(["Kept"]);
     expect((await dst.items.get(item.id))!.category_id).toBe(cat.id);
-    expect((await dst.categories.toArray()).map((c) => c.name).sort()).toEqual(["Papers", "Uncategorized"]);
+    expect((await dst.categories.toArray()).map((c) => c.name).sort()).toEqual(["Papers"]);
     const [files] = added.mock.calls[0] as [{ id: string; type: string; size: number; blob: Blob }[]];
     expect(files.map(({ blob: _b, ...meta }) => meta)).toEqual([{ id: "F1", type: "application/pdf", size: 14 }]);
     expect(await readText(files[0].blob)).toBe("%PDF-1.4 hello");
@@ -46,6 +46,7 @@ describe("backup", () => {
 
   it("rejects archives that are not backups without touching data", async () => {
     const d = await open();
+    await createCategory({ name: "Mine" }, d);
     await expect(importBackup(new Blob(["nope"]), d)).rejects.toThrow();
     expect(await d.categories.count()).toBe(1);
   });
@@ -55,6 +56,6 @@ describe("backup", () => {
     await clearAll(d);
     expect(await d.categories.count()).toBe(0);
     await d.categories.add(uncategorized());
-    expect(backupFileName(new Date("2026-12-23T10:00:00Z"))).toBe("research-backup-2026-12-23.zip");
+    expect(backupFileName(new Date("2026-12-23T10:00:00Z"))).toBe("notekeeper-backup-2026-12-23.zip");
   });
 });
