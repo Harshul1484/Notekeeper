@@ -9,7 +9,7 @@ Thanks for helping make Notekeeper better. Bug fixes, small improvements, and do
 
 ## Set up the project
 
-You'll need [Node.js](https://nodejs.org) 20.19+ or 22.12+, and npm. The project uses `package-lock.json`, so please don't commit lockfiles from yarn, pnpm or bun.
+You'll need [Node.js](https://nodejs.org) 22.12 or newer, and npm. The project uses `package-lock.json`, so please don't commit lockfiles from yarn, pnpm or bun.
 
 ```bash
 git clone https://github.com/Harshul1484/Notekeeper.git
