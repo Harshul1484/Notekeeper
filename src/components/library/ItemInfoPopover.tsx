@@ -72,7 +72,7 @@ export function ItemInfoPopover({ itemId, children }: { itemId: string; children
                   <label className={label}>Abstract</label>
                   <textarea
                     ref={(el) => {
-                      if (el) el.style.height = `${el.scrollHeight}px`; // grows to the text like the desktop
+                      if (el) el.style.height = `${el.scrollHeight}px`; // grows to fit the text
                     }}
                     defaultValue={item.abstract ?? ""}
                     placeholder="Exploring the impact of artificial intelligence on society."

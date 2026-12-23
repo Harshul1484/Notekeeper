@@ -1,4 +1,4 @@
-/** Shared Radix menu styling (context menus, dropdowns), matching the desktop's beige menu cards. */
+/** Shared Radix menu styling (context menus, dropdowns): beige menu cards. */
 export const menuContentClass =
   "anim-rise z-[110] min-w-[216px] rounded-xl border border-line bg-card p-1.5 text-[14px] text-ink shadow-[rgba(14,18,22,.15)_0_0_38px_-10px,rgba(14,18,22,.2)_0_10px_20px_-15px]";
 

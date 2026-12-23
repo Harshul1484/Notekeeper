@@ -28,7 +28,7 @@ const TABS: { id: ItemPanelTab; label: string; icon: ReactNode }[] = [
 export const FOCUS_ANNOTATION_EVENT = "research:focus-annotation";
 
 /**
- * The item panel (Ask AI | Notes | Annotations) the desktop opens beside the reader, also at
+ * The item panel (Ask AI | Notes | Annotations) that opens beside the reader, also at
  * /category/:c/item/:i/notes/:tab. With `tabHref` the tabs are links (standalone page), else buttons.
  */
 export function ItemPanel({

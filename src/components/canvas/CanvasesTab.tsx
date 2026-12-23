@@ -52,7 +52,7 @@ export function CanvasesTab({ categoryId }: { categoryId: string }) {
   );
 }
 
-/** Miniature of the canvas: its node rectangles fitted into the tile, like the desktop's row preview. */
+/** Miniature of the canvas: its node rectangles fitted into the tile. */
 function CanvasThumb({ nodes }: { nodes: CanvasNode[] }) {
   const W = 70, H = 54;
   if (nodes.length === 0) return <div className="h-[54px] w-[70px] shrink-0 rounded-[6px] bg-line" />;

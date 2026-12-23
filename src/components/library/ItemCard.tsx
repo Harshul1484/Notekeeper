@@ -44,7 +44,7 @@ export function ItemCard({ item, meta, trash, className, ...rest }: { item: Item
               )}
               <span className="overflow-hidden text-[14px] font-[450]">{meta?.categories[item.category_id]?.name}</span>
             </div>
-            {/* shortcut: our Source Serif build runs ~1% wider than the desktop's, so titles wrapped a line early; drop the tracking if the opsz font variant is adopted */}
+            {/* shortcut: this Source Serif build runs ~1% wide, so titles wrapped a line early; drop the tracking if the opsz font variant is adopted */}
             <div className="font-serif text-[1.16em] leading-[1.28] font-medium tracking-[-0.01em] text-ink">{item.title}</div>
             {!trash && <div className="flex flex-wrap items-center gap-x-[3px] text-[13px] leading-[1.5] text-ink-2">{authors}</div>}
           </div>

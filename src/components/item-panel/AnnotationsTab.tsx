@@ -187,7 +187,7 @@ function Tutorial() {
   );
 }
 
-/** Stand-in for the desktop's tutorial gif: a reader window with a highlight and the notes window beside it. */
+/** Tutorial illustration: a reader window with a highlight and the notes window beside it. */
 function TutorialArt() {
   return (
     <svg viewBox="0 0 338 264" className="block w-full rounded-md" aria-hidden="true">

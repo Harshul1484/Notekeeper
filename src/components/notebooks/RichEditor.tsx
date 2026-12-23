@@ -12,7 +12,7 @@ interface Props {
   onChange: (html: string) => void;
   placeholder: string;
   className?: string;
-  /** Show the desktop's floating format popup on selection (notebook pages). */
+  /** Show the floating format popup on selection (notebook pages). */
   floating?: boolean;
   onOpenItem?: (itemId: string) => void;
 }

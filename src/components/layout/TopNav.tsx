@@ -9,7 +9,7 @@ import { cn } from "../../lib/util";
 import { AccountMenu } from "./AccountMenu";
 import { Tooltip } from "../ui/Tooltip";
 
-// Listen and Trash show no second crumb in the desktop app.
+// Listen and Trash show no second crumb.
 const CONTEXT: Record<string, string> = {
   "/": "Recent",
   "/reading-list": "Reading list",
@@ -26,7 +26,7 @@ export function TopNav({ crumb, right }: { crumb?: ReactNode; right?: ReactNode 
   const navigate = useNavigate();
   const set = useUI((s) => s.set);
   const category = useLiveQuery(() => (categoryId ? db.categories.get(categoryId) : undefined), [categoryId]);
-  // The desktop shows the pill on every top-level route and the round + inside a category.
+  // The pill shows on every top-level route; inside a category it's the round +.
   const isRoot = pathname.split("/").length === 2;
 
   const openAdd = async () => set({ addItemFor: category?.id ?? (await getUncategorized()).id });

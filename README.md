@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/library.png" alt="A category in Notekeeper: author chips, new items, and paper cards" width="1000">
+  <img src="docs/assets/library.webp" alt="A category in Notekeeper: author chips, new items, and paper cards" width="1000">
 </p>
 
 ## Contents
@@ -44,7 +44,7 @@ Nested, colored categories you can drag to sort and nest. Items show as cards or
 ### Reader
 
 <p align="center">
-  <img src="docs/assets/reader.png" alt="The reader with a highlighted passage and its annotation card" width="1000">
+  <img src="docs/assets/reader.webp" alt="The reader with a highlighted passage and its annotation card" width="1000">
 </p>
 
 PDF pages with real text selection. Select to highlight in five colors, hold **Alt** and drag for an area highlight, and every highlight becomes an annotation card with comments and AI quick actions (*Explain*, *Why*, *Define*). A slim scrollbar marks your annotations, zoom is one click, and the reader remembers where you stopped and how far you've read.
@@ -56,33 +56,37 @@ Beside the reader (or on its own): **Ask AI** threads about the paper, free-form
 ### Notebooks and canvases
 
 <p align="center">
-  <img src="docs/assets/notebook.png" alt="A notebook page with the floating format toolbar" width="1000">
+  <img src="docs/assets/notebook.webp" alt="A notebook page with the floating format toolbar" width="1000">
 </p>
 
 Notebooks hold pages written in a rich-text editor with a floating format toolbar and `@` mentions of your items; each page keeps its own sources and a *Talk to AI* thread. Canvases are a zoomable dotted surface for notes, images, videos and items.
 
 <p align="center">
-  <img src="docs/assets/canvas.png" alt="A canvas with note cards" width="1000">
+  <img src="docs/assets/canvas.webp" alt="A canvas with note cards" width="1000">
 </p>
 
 ### Discover and Listen
 
 <p align="center">
-  <img src="docs/assets/discover.png" alt="Discover: search the literature and build a topic feed" width="1000">
+  <img src="docs/assets/discover.webp" alt="Discover: search the literature and build a topic feed" width="1000">
 </p>
 
 **Discover** searches the literature (OpenAlex) and builds a daily feed from topics you pick; results go into your library in one click. **Listen** turns items into spoken audio summaries you can queue and play.
 
 ### Starter pack
 
-The first run seeds a *Getting started* category — a welcome paper, a notebook that explains each part of the app and an ideas canvas — so there is something to click on immediately. *Start from a template* (next to **New category**) sets up a literature review, a thesis chapter or a reading group in one go.
+The first run seeds a *Getting started* category — a welcome paper, a notebook that explains each part of the app and an ideas canvas — so there is something to click on immediately. *Start from a template* (the wand next to **New category**) sets up a literature review, a thesis chapter or a reading group in one go.
+
+<p align="center">
+  <img src="docs/assets/templates.webp" alt="The Start from a template dialog with four templates" width="760">
+</p>
 
 ### And
 
 Light and dark themes, a first-run walkthrough, keyboard shortcuts, and backup export/import as a `.zip`.
 
 <p align="center">
-  <img src="docs/assets/library-dark.png" alt="Dark theme" width="1000">
+  <img src="docs/assets/library-dark.webp" alt="Dark theme" width="1000">
 </p>
 
 ## Get started

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { initialView, MAX_SCALE, toScreen, toWorld, zoomAt } from "./view";
 
 describe("canvas view", () => {
-  it("opens centered at 0.8 like the desktop (X -39500, Y -39600 for a 1000×800 window)", () => {
+  it("opens centered at 0.8 (X -39500, Y -39600 for a 1000×800 window)", () => {
     const v = initialView(1000, 800);
     expect(v).toEqual({ scale: 0.8, x: -39500, y: -39600 });
-    // A right-click at (420, 320) lands a card at world (49900, 49900), as measured.
+    // A right-click at (420, 320) maps to world (49900, 49900).
     expect(toWorld(v, 420, 320)).toEqual({ x: 49900, y: 49900 });
   });
 

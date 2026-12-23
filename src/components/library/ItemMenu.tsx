@@ -14,7 +14,7 @@ import { regenerateMetadata } from "../../lib/ingest";
 import { cn } from "../../lib/util";
 import { toast } from "../../store/ui";
 
-// Context-menu styling measured from the desktop app (shared by the item menu and the items-area menu).
+// Context-menu styling (shared by the item menu and the items-area menu).
 export const menuContent =
   "z-[9999] max-h-[600px] min-w-[220px] overflow-x-hidden overflow-y-auto rounded-xl border border-line bg-card p-[5px] shadow-[0_10px_38px_-10px_rgba(22,23,24,.35),0_10px_20px_-15px_rgba(22,23,24,.2)] outline-none";
 export const menuItem =

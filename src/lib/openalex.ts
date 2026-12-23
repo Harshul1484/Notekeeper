@@ -1,4 +1,4 @@
-/** OpenAlex (https://docs.openalex.org) — the free stand-in for the desktop app's Pro search/feed backend. */
+/** OpenAlex (https://docs.openalex.org) : the free backend for Discover's search and feed. */
 const API = "https://api.openalex.org";
 const MAILTO = "notekeeper";
 
@@ -130,7 +130,7 @@ export async function filterFor(name: string) {
   return hit.key;
 }
 
-/** A stable accent color per topic name (the desktop ships a hand-picked one per category). */
+/** A stable accent color per topic name . */
 export function topicColor(name: string) {
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) | 0;

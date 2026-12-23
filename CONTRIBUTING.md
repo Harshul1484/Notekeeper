@@ -95,11 +95,11 @@ Explain *why*, not *what*. A comment is worth adding when the code does somethin
 
 ## Before you open a pull request
 
-There are no automated tests yet, so please run these checks yourself:
+Run the automated checks, then try the change by hand:
 
-- [ ] `npm run build` passes with no TypeScript errors.
+- [ ] `npm test` and `npm run build` pass (no failing tests, no TypeScript errors). Add a test for new logic.
 - [ ] The change works in the **light and dark** themes.
-- [ ] It works at **desktop and phone widths**. The layout switches at 768 px; use your browser's device toolbar.
+- [ ] It works at common laptop and desktop widths (1024 px and up). There is no phone layout yet.
 - [ ] Keyboard use still works: `Tab` through the change, and `Esc` closes what it opened.
 - [ ] An existing library still loads after your change (reload with data created on `main`; bump the Dexie version with an `upgrade` if the schema changed).
 - [ ] The README is updated if you changed a feature, a shortcut or a command.

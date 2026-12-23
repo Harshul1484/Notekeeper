@@ -24,7 +24,7 @@ export function SettingsDialog() {
     <Dialog.Root open onOpenChange={(open) => !open && close()}>
       <Dialog.Portal>
         <Dialog.Overlay className="anim-fade fixed inset-0 z-[100] bg-bg-2 opacity-90" />
-        {/* Like the desktop, the whole window scrolls when the dialog is taller than it. */}
+        {/* The whole window scrolls when the dialog is taller than it. */}
         <Dialog.Content
           onEscapeKeyDown={(e) => e.stopPropagation()}
           // Focus the window itself, not the first switch, so opening shows no focus ring.

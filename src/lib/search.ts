@@ -17,7 +17,7 @@ export function matches(query: string, text: string): boolean {
 
 /**
  * Items whose title, authors, abstract, keywords or DOI match, then items whose
- * annotations or notes match. Title hits sort first, like the desktop's fuzzy search.
+ * annotations or notes match. Title hits sort first.
  */
 export async function searchLibrary(query: string, d: NotekeeperDB = db, limit = 50): Promise<SearchResult[]> {
   if (!query.trim()) return [];

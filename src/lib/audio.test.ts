@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { estimateDuration, formatTime, nextSpeed, SPEEDS, waveform } from "./audio";
 
 describe("audio", () => {
-  it("cycles the speed through the desktop's steps and wraps", () => {
+  it("cycles the speed through its steps and wraps", () => {
     let s = 1;
     const seen = [s];
     for (let i = 0; i < SPEEDS.length; i++) seen.push((s = nextSpeed(s)));

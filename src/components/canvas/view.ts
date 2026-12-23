@@ -12,7 +12,7 @@ export interface View {
   y: number;
 }
 
-/** World center at the middle of a w×h viewport, at scale 0.8 like the desktop's first open. */
+/** World center at the middle of a w×h viewport, at scale 0.8 on first open. */
 export const initialView = (w: number, h: number, scale = 0.8): View => ({ scale, x: w / 2 - (WORLD / 2) * scale, y: h / 2 - (WORLD / 2) * scale });
 
 export const toWorld = (v: View, sx: number, sy: number) => ({ x: (sx - v.x) / v.scale, y: (sy - v.y) / v.scale });

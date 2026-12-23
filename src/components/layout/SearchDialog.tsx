@@ -48,7 +48,7 @@ export function SearchDialog() {
   };
 
   return (
-    // Not the shared Modal: the desktop search sits at 25% from the top above the nav, undimmed by blur.
+    // Not the shared Modal: search sits at 25% from the top above the nav, without a blur.
     <Dialog.Root open onOpenChange={(open) => !open && close()}>
       <Dialog.Portal>
         <Dialog.Overlay className="anim-fade fixed inset-0 z-[1000] bg-black/60" />

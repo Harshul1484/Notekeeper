@@ -9,7 +9,7 @@ export const notebooksIn = (categoryId: string, d: NotekeeperDB = db) =>
 
 export const pagesOf = (notebookId: string, d: NotekeeperDB = db) => d.pages.where("notebook_id").equals(notebookId).sortBy("created_at");
 
-/** A notebook starts with one page called "First Page", like the desktop. */
+/** A notebook starts with one page called "First Page". */
 export async function createNotebook(categoryId: string, d: NotekeeperDB = db) {
   const notebook: Notebook = { id: uid(), title: "New notebook", description: null, category_id: categoryId, created_at: now(), updated_at: now() };
   await d.transaction("rw", d.notebooks, d.pages, async () => {
