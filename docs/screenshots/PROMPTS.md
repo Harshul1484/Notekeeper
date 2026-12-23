@@ -7,8 +7,9 @@ uses WebP, so convert the PNG (the repo ignores PNGs in `docs/assets/`).
 Check every result against the original screenshot before using it. Image models sometimes
 rewrite small UI text (card titles, counts, labels). If any text has changed, generate again.
 
-The reader's paper text is too small to survive regeneration. The two reader mockups keep
-ChatGPT's browser frame, with the real screenshot drawn into the window in its place.
+The reader and library mockups keep ChatGPT's browser frame, with the real screenshot drawn into
+the window in its place: the reader's paper text is too small to survive regeneration, and the
+library was retaken after the sidebar changed.
 
 ---
 
@@ -20,7 +21,7 @@ Save as: `docs/assets/mockup-library-light.webp`
 ```text
 Using the uploaded screenshot as the exact source of truth, create a premium, minimal product mockup for the hero image at the top of a GitHub README.
 
-The screenshot is a real web app: a paper library app with a left sidebar (Recent, Reading list, Discover, Listen, then the categories Uncategorized, Getting started, Literature review and Reading group), a large serif title "Getting started" above a two-line monospace description, three folder tabs (Items, Notebooks, Canvases), a row of author name chips, a "New items (1)" section with a pale yellow paper card titled "Winter is coming", and an "Items (3)" header with Add and Recently added controls. Treat it as a fixed image to be placed, not a design to be redrawn:
+The screenshot is a real web app: a paper library app with a left sidebar (Recent, Reading list, Discover, Listen, then the categories Getting started, Literature review and Reading group), a large serif title "Getting started" above a two-line monospace description, three folder tabs (Items, Notebooks, Canvases), a row of author name chips, a "New items (1)" section with a pale yellow paper card titled "Winter is coming", and an "Items (3)" header with Add and Recently added controls. Treat it as a fixed image to be placed, not a design to be redrawn:
 - Keep every pixel of the app identical: same text, colors, fonts, icons, spacing and layout.
 - Do not retype, shorten or "clean up" any text. Every word must stay readable and correctly spelled.
 - Do not add, remove or rearrange UI elements. No invented buttons, cursors, notifications, stats or badges.
@@ -128,7 +129,7 @@ Save as: `docs/assets/mockup-library-dark.webp`
 ```text
 Using the uploaded screenshot as the exact source of truth, create a premium, minimal product mockup for the hero image at the top of a GitHub README, shown to readers using GitHub's dark mode.
 
-The screenshot is a real web app: a paper library app in its dark theme with a left sidebar (Recent, Reading list, Discover, Listen, then the categories Uncategorized, Getting started, Literature review and Reading group), a large serif title "Getting started" above a two-line monospace description, three folder tabs (Items, Notebooks, Canvases), a row of author name chips, a "New items (1)" section with a deep olive paper card titled "Winter is coming", and an "Items (3)" header with Add and Recently added controls. Treat it as a fixed image to be placed, not a design to be redrawn:
+The screenshot is a real web app: a paper library app in its dark theme with a left sidebar (Recent, Reading list, Discover, Listen, then the categories Getting started, Literature review and Reading group), a large serif title "Getting started" above a two-line monospace description, three folder tabs (Items, Notebooks, Canvases), a row of author name chips, a "New items (1)" section with a deep olive paper card titled "Winter is coming", and an "Items (3)" header with Add and Recently added controls. Treat it as a fixed image to be placed, not a design to be redrawn:
 - Keep every pixel of the app identical: same text, colors, fonts, icons, spacing and layout. Do not brighten or recolor it.
 - Do not retype, shorten or "clean up" any text. Every word must stay readable and correctly spelled.
 - Do not add, remove or rearrange UI elements. No invented buttons, cursors, notifications, stats or badges.
