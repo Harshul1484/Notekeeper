@@ -1,12 +1,34 @@
 import * as RadixPopover from "@radix-ui/react-popover";
-import { RiBookOpenLine, RiGlobalLine } from "@remixicon/react";
+import { RiBookOpenLine, RiGlobalLine, RiLoginBoxLine, RiLogoutBoxRLine } from "@remixicon/react";
+import { useUI } from "../../store/ui";
+import { signOut, useAuth } from "../../sync/auth";
+import { cloudEnabled } from "../../sync/supabase";
 import { Logo } from "../ui/Logo";
 import { Tooltip } from "../ui/Tooltip";
 
 const chip =
   "t12 flex h-7 items-center justify-start gap-[7px] rounded-pill bg-[rgba(166,125,43,.15)] px-3 text-[14px] font-medium leading-none text-ink-2 no-underline hover:bg-bg-2 hover:text-ink";
 
-/** The round logo button at the top right and its popover. Account features are not available on the web build. */
+/** Sign-in chip, or the signed-in email with sign-out; the settings dialog holds the sign-in form. */
+function Account() {
+  const user = useAuth((a) => a.user);
+  if (!user)
+    return (
+      <button type="button" className={chip} onClick={() => useUI.getState().set({ settingsOpen: true })}>
+        <RiLoginBoxLine className="h-[15px] w-[15px]" /> Sign in
+      </button>
+    );
+  return (
+    <div className="flex flex-col items-end gap-[6px] text-[13px] text-ink-2">
+      <span className="max-w-[170px] truncate" title={user.email}>{user.email}</span>
+      <button type="button" className={chip} onClick={() => void signOut()}>
+        <RiLogoutBoxRLine className="h-[15px] w-[15px]" /> Sign out
+      </button>
+    </div>
+  );
+}
+
+/** The round logo button at the top right and its popover. */
 export function AccountMenu() {
   return (
     <RadixPopover.Root>
@@ -38,6 +60,7 @@ export function AccountMenu() {
                   <b className="mt-1 block text-[13.5px] font-normal text-ink-2">web</b>
                 </div>
               </div>
+              {cloudEnabled && <Account />}
             </div>
           </div>
           <div className="flex flex-wrap gap-[7px] px-[14px] pb-[14px] text-[13px]">
