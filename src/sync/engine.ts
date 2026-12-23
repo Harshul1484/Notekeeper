@@ -1,6 +1,6 @@
 import { liveQuery } from "dexie";
 import { create } from "zustand";
-import { db as appDb, type NotekeeperDB, type StoredFile } from "../db/schema";
+import { db as appDb, UNCATEGORIZED_NAME, type NotekeeperDB, type StoredFile } from "../db/schema";
 import { markRemote, outboxId, stamp, SYNC_TABLES, type OutboxRow, type SyncTable } from "./capture";
 import { removeFiles, setFileSource, uploadFile, type SyncCtx } from "./files";
 import { supabase } from "./supabase";
@@ -229,6 +229,29 @@ const deviceId = () => {
   return id;
 };
 
+/**
+ * Every device seeds its own default category, so after the first pull an account can hold several.
+ * Keep the oldest, move everything from the others into it and drop them — as ordinary local writes,
+ * so the merge syncs like any other change.
+ */
+export async function mergeDefaultCategories(d: NotekeeperDB) {
+  const roots = (await d.categories.filter((c) => c.name === UNCATEGORIZED_NAME && !c.parent_category_id).toArray()).sort(
+    (a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? "") || a.id.localeCompare(b.id),
+  );
+  if (roots.length < 2) return;
+  const keep = roots[0].id;
+  await d.transaction("rw", [d.categories, d.items, d.notebooks, d.canvases, d.threads], async () => {
+    for (const c of roots.slice(1)) {
+      await d.items.where("category_id").equals(c.id).modify({ category_id: keep });
+      await d.notebooks.where("category_id").equals(c.id).modify({ category_id: keep });
+      await d.canvases.where("category_id").equals(c.id).modify({ category_id: keep });
+      await d.threads.where("category_id").equals(c.id).modify({ category_id: keep });
+      await d.categories.where("parent_category_id").equals(c.id).modify({ parent_category_id: keep });
+      await d.categories.delete(c.id);
+    }
+  });
+}
+
 /** Runs push/pull for a signed-in user until the returned stop function is called. */
 export function startSync(uid: string, client = supabase!, d = appDb) {
   const ctx: SyncCtx = { client, db: d, uid };
@@ -304,6 +327,7 @@ export function startSync(uid: string, client = supabase!, d = appDb) {
     } else set({ lastSyncedAt: ((await d.sync_state.get("lastPullAt"))?.value as string | undefined) ?? null });
     await doPush();
     await doPull();
+    await mergeDefaultCategories(d);
   })();
 
   return () => {

@@ -6,7 +6,7 @@ import { setItemAuthors } from "../db/items";
 import { createCategory, createItem, deleteCategory, deleteItemPermanently, getFile, getUncategorized, putFile, updateItem } from "../db/repo";
 import { NotekeeperDB, STORES } from "../db/schema";
 import { markRemote } from "./capture";
-import { pull, push, seedOutbox, type SyncCtx } from "./engine";
+import { mergeDefaultCategories, pull, push, seedOutbox, type SyncCtx } from "./engine";
 import { setFileSource } from "./files";
 
 type Row = Record<string, any>;
@@ -286,3 +286,27 @@ const EMPTY = {
   year: null, type: "Research Paper", color: null, date: null, link: null, doi: null, isbn: null, abstract: null, ai_summary: null,
   publisher: null, catalogue: null, issue: null, pages: null, keywords: null, series: null, views: 0, deleted_at: null, time_spent: 0, progress: 0, audio_summary: 0,
 };
+
+describe("merge", () => {
+  it("folds duplicate default categories into the oldest one after the first pull", async () => {
+    const mine = await getUncategorized(d);
+    const myItem = await createItem(mine.id, { title: "mine" }, d);
+    const older = "01OLDER000000000000000000A";
+    const at = "2020-01-01T00:00:00+00:00";
+    cloud.tbl("categories").set(older, { id: older, user_id: UID, name: "Uncategorized", description: null, color: "#888", count: 0, position: 0, created_at: at, parent_category_id: null, updated_at: at });
+    cloud.tbl("items").set("r1", { ...EMPTY, id: "r1", user_id: UID, category_id: older, title: "theirs", created_at: at, updated_at: at });
+    await seedOutbox(d);
+    await push(ctx);
+    await pull(ctx);
+    expect(await d.categories.count()).toBe(2);
+    await mergeDefaultCategories(d);
+    expect((await d.categories.toArray()).map((c) => c.id)).toEqual([older]);
+    expect((await d.items.get(myItem.id))!.category_id).toBe(older);
+    expect((await d.items.get("r1"))!.category_id).toBe(older);
+    // the merge is pushed like any other change: item re-pointed, duplicate deleted with a tombstone
+    await push(ctx);
+    expect(cloud.tbl("items").get(myItem.id)!.category_id).toBe(older);
+    expect(cloud.tbl("categories").has(mine.id)).toBe(false);
+    expect(cloud.tombstones.some((x) => x.table_name === "categories" && x.row_id === mine.id)).toBe(true);
+  });
+});
