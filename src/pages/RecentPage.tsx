@@ -8,7 +8,7 @@ import { ItemsGrid } from "../components/library/ItemsGrid";
 /** `/` — the hero card plus the most recently opened items. */
 export function RecentPage() {
   const set = useUI((s) => s.set);
-  // Desktop: every item, newest activity first (COALESCE(viewed_at, created_at) DESC LIMIT 100).
+  // Every item, newest activity first (COALESCE(viewed_at, created_at) DESC LIMIT 100).
   const recents = useLiveQuery(async () => {
     const [items, recents] = await Promise.all([db.items.filter((i) => !i.deleted_at).toArray(), db.recents.toArray()]);
     const viewed = new Map<string, string>();

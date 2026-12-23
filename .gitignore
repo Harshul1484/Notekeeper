@@ -32,3 +32,8 @@ yarn-error.log*
 # demo video renders and tooling
 /video/out/
 /video/node_modules/
+
+.env
+.env.local
+supabase/.temp
+supabase/.db-password

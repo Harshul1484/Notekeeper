@@ -1,4 +1,5 @@
 import { now, randomColor, uid } from "../lib/util";
+import { fetchFile } from "../sync/files";
 import { db, UNCATEGORIZED_NAME, uncategorized, type Category, type Item, type NotekeeperDB } from "./schema";
 
 // ---------- categories ----------
@@ -127,7 +128,11 @@ export async function putFile(blob: Blob, d: NotekeeperDB = db) {
   return id;
 }
 
-export const getFile = (id: string, d: NotekeeperDB = db) => d.files.get(id);
+/** A stored file; one not on this device yet is fetched from the cloud (when signed in) and cached. */
+export async function getFile(id: string, d: NotekeeperDB = db) {
+  const f = await d.files.get(id);
+  return f?.blob ? f : fetchFile(id, d);
+}
 
 export async function addAttachment(itemId: string, a: { file_path?: string; url?: string; type: string; title?: string | null }, d: NotekeeperDB = db) {
   const att = { id: uid(), item_id: itemId, file_path: a.file_path ?? "", url: a.url ?? "", type: a.type, title: a.title ?? null, created_at: now(), updated_at: now() };

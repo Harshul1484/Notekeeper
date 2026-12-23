@@ -9,7 +9,7 @@ export interface ResolvedLink {
 
 const DOI = /(10\.\d{4,9}\/[^\s?#]+)/;
 
-/** Same rules as the desktop app: arXiv abs/pdf, bioRxiv, PMC and bare .pdf links become PDFs; anything else is a webpage. */
+/** arXiv abs/pdf, bioRxiv, PMC and bare .pdf links become PDFs; anything else is a webpage. */
 export function resolveLink(input: string): ResolvedLink | null {
   let u: URL;
   try {

@@ -25,7 +25,7 @@ const SORTS: { group: string; options: [SortKey, string][] }[] = [
   { group: "Last access", options: [["access-desc", "Recently accessed"], ["access-asc", "Oldest accessed"]] },
 ];
 
-/** Cards/rows toggle and per-category sort, kept like the desktop's localStorage prefs. */
+/** Cards/rows toggle and per-category sort, kept in localStorage. */
 const usePrefs = create<{ rows: boolean; sort: Record<string, SortKey>; set: (p: { rows?: boolean; sort?: Record<string, SortKey> }) => void }>()(
   persist((set) => ({ rows: false, sort: {}, set: (p) => set(p) }), { name: "notekeeper.library", storage: createJSONStorage(() => localStorage) }),
 );
@@ -63,7 +63,7 @@ export function ItemsTab({ category, items }: { category: Category; items: Item[
   const pending = useImports((s) => s.pending[category.id] ?? 0);
   const sorted = useMemo(() => sortItems(items, sort, meta), [items, sort, meta]);
   const filtered = author ? sorted.filter((i) => meta?.authors[i.id]?.some((a) => a.id === author)) : null;
-  // "New items" keeps arrival order (oldest first), like the desktop; only "Items" follows the sort select.
+  // "New items" keeps arrival order (oldest first); only "Items" follows the sort select.
   const fresh = items.filter(isNew).sort((a, b) => a.created_at.localeCompare(b.created_at));
 
   return (

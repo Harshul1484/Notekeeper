@@ -6,7 +6,7 @@ import { aiAvailable, streamChat } from "../../lib/ai";
 import { cn } from "../../lib/util";
 import { toast } from "../../store/ui";
 
-/** Quick AI prompts on a highlight (same labels and prompts as the desktop app). */
+/** Quick AI prompts on a highlight. */
 export const QUICK_ACTIONS = [
   { label: "Explain", title: "Explanation", prompt: "Explain this annotation in plain language and connect it to the paper's argument." },
   { label: "Why", title: "Why it matters?", prompt: "Explain why this annotation matters for the paper's argument, method, or evidence." },

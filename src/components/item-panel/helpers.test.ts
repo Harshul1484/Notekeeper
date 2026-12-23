@@ -19,7 +19,7 @@ describe("buildSummaryPrompt", () => {
 });
 
 describe("formatStamp", () => {
-  it("formats like the desktop: 23 Dec 2026, 9:36 pm", () => {
+  it("formats as 23 Dec 2026, 9:36 pm", () => {
     expect(formatStamp(new Date(2026, 11, 23, 21, 36).toISOString())).toBe("23 Dec 2026, 9:36 pm");
     expect(formatStamp(new Date(2026, 0, 5, 0, 7).toISOString())).toBe("5 Jan 2026, 12:07 am");
   });

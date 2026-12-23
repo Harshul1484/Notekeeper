@@ -10,6 +10,7 @@ import { useSettings } from "../../lib/settings";
 const SettingsDialog = lazy(() => import("./SettingsDialog").then((m) => ({ default: m.SettingsDialog })));
 const SearchDialog = lazy(() => import("./SearchDialog").then((m) => ({ default: m.SearchDialog })));
 const AddItemDialog = lazy(() => import("../library/AddItemDialog").then((m) => ({ default: m.AddItemDialog })));
+const TemplatesDialog = lazy(() => import("../library/TemplatesDialog").then((m) => ({ default: m.TemplatesDialog })));
 const PlayerBar = lazy(() => import("../listen/PlayerBar").then((m) => ({ default: m.PlayerBar })));
 const Onboarding = lazy(() => import("./Onboarding").then((m) => ({ default: m.Onboarding })));
 
@@ -19,6 +20,7 @@ export function Layout() {
   const settingsOpen = useUI((s) => s.settingsOpen);
   const searchOpen = useUI((s) => s.searchOpen);
   const addItemFor = useUI((s) => s.addItemFor);
+  const templatesOpen = useUI((s) => s.templatesOpen);
   const onboarded = useSettings((s) => s.onboarded);
   return (
     <div className="relative flex h-screen flex-col overflow-hidden">
@@ -40,6 +42,7 @@ export function Layout() {
         {settingsOpen && <SettingsDialog />}
         {searchOpen && <SearchDialog />}
         {addItemFor && <AddItemDialog categoryId={addItemFor} />}
+        {templatesOpen && <TemplatesDialog />}
         {!onboarded && <Onboarding />}
       </Suspense>
     </div>

@@ -27,7 +27,7 @@ export function TipsDialog({ onClose }: { onClose: () => void }) {
                 <div className="mb-0.5 font-medium">{t.title}</div>
                 <div className="max-w-[80%] text-[.9em] leading-[1.4] text-ink-2">{t.des}</div>
               </div>
-              {/* Stands in for the desktop's demo gifs. */}
+              {/* An illustration placeholder for each tip. */}
               <div className="flex h-[200px] w-[300px] min-w-[280px] items-center justify-center rounded-lg bg-bg text-ink-2">
                 <t.icon className="h-10 w-10 opacity-50" />
               </div>

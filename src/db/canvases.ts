@@ -1,7 +1,7 @@
 import { now, uid } from "../lib/util";
 import { db, type Canvas, type CanvasNode, type NotekeeperDB } from "./schema";
 
-/** Default card sizes, as measured on the desktop. */
+/** Default card sizes. */
 export const NODE_SIZE: Record<CanvasNode["type"], { width: number; height: number }> = {
   note: { width: 250, height: 150 },
   item: { width: 220, height: 345 },

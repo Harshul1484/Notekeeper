@@ -126,7 +126,7 @@ function NodeContent({ node }: { node: NodeRow }) {
   );
 }
 
-/** Compact library card (the shared ItemCard isn't available yet); grey like the desktop's canvas items. */
+/** Compact library card (the shared ItemCard isn't available yet); grey so it reads as an embedded item. */
 function ItemCard({ itemId, onOpen }: { itemId: string; onOpen: (categoryId: string, itemId: string) => void }) {
   const data = useLiveQuery(async () => {
     const item = await db.items.get(itemId);

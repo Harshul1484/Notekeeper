@@ -1,6 +1,6 @@
 import type { AnnotationRect } from "../db/schema";
 
-/** Zoom multiplies by this per step (desktop: 100% → 118%). */
+/** Zoom multiplies by this per step (100% → 118%). */
 export const ZOOM_STEP = 1.18;
 export const MIN_ZOOM = 0.5;
 export const MAX_ZOOM = 4;

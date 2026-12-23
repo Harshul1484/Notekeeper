@@ -10,7 +10,7 @@ interface BackupData {
   files: Omit<StoredFile, "blob">[];
 }
 
-/** Every table as `data.json` plus each stored blob under `files/<id>`, like the desktop's data folder. */
+/** Every table as `data.json` plus each stored blob under `files/<id>`. */
 export async function exportBackup(d: NotekeeperDB = db): Promise<Blob> {
   const zip = new JSZip();
   const tables = {} as BackupData["tables"];

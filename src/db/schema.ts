@@ -1,7 +1,12 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
 import { now, uid } from "../lib/util";
+import { capture, markRemote, type OutboxRow } from "../sync/capture";
 
-/** Library tables (names, columns and id shape are stable: backups import across versions). */
+/**
+ * Library tables (names, columns and id shape are stable: backups import across versions).
+ * `updated_at` is stamped on every write by the sync capture middleware; it is optional only on the
+ * types whose constructors predate it.
+ */
 export interface Category {
   id: string;
   name: string;
@@ -11,6 +16,7 @@ export interface Category {
   position: number;
   created_at: string | null;
   parent_category_id: string | null;
+  updated_at?: string;
 }
 
 export type ItemType = "Research Paper" | "Webpage" | "Book" | "Article" | "Thesis" | "Report" | "Other";
@@ -40,10 +46,11 @@ export interface Item {
   time_spent: number;
   progress: number;
   audio_summary: number;
+  updated_at?: string;
 }
 
-export interface Author { id: string; first_name: string; last_name: string; link: string | null; bio: string | null }
-export interface ItemAuthor { item_id: string; author_id: string }
+export interface Author { id: string; first_name: string; last_name: string; link: string | null; bio: string | null; updated_at?: string }
+export interface ItemAuthor { item_id: string; author_id: string; updated_at?: string }
 
 export interface Attachment {
   id: string;
@@ -85,10 +92,10 @@ export interface Comment {
 export interface Note { id: string; item_id: string; content: string; content_summary: string | null; created_at: string; updated_at: string }
 export interface Notebook { id: string; title: string; description: string | null; category_id: string; created_at: string; updated_at: string }
 export interface Page { id: string; notebook_id: string; title: string; content: string; created_at: string; updated_at: string }
-export interface PageItem { id: string; page_id: string; item_id: string }
-export interface PageThread { id: string; page_id: string; thread_id: string }
+export interface PageItem { id: string; page_id: string; item_id: string; updated_at?: string }
+export interface PageThread { id: string; page_id: string; thread_id: string; updated_at?: string }
 export interface Thread { id: string; title: string | null; category_id: string | null; item_id: string | null; page_id: string | null; created_at: string; updated_at: string }
-export interface Message { id: string; thread_id: string; is_ai: boolean; content: string; created_at: string }
+export interface Message { id: string; thread_id: string; is_ai: boolean; content: string; created_at: string; updated_at?: string }
 export interface Canvas { id: string; name: string; description: string | null; category_id: string; created_at: string; updated_at: string }
 export type CanvasSide = "top" | "right" | "bottom" | "left";
 export interface CanvasNode {
@@ -118,10 +125,40 @@ export interface CanvasEdge {
   created_at: string;
   updated_at: string;
 }
-export interface ReadingListEntry { item_id: string; list_order: number; notes: string | null; added_at: string; finished_at: string | null; deadline_at: string | null }
-export interface PlaylistEntry { item_id: string; queue_order: number; play_progress: number; added_at: string; played_at: string | null }
-export interface Recent { id: string; item_id: string; position: number; viewed_at: string }
-export interface StoredFile { id: string; blob: Blob; type: string; size: number }
+export interface ReadingListEntry { item_id: string; list_order: number; notes: string | null; added_at: string; finished_at: string | null; deadline_at: string | null; updated_at?: string }
+export interface PlaylistEntry { item_id: string; queue_order: number; play_progress: number; added_at: string; played_at: string | null; updated_at?: string }
+export interface Recent { id: string; item_id: string; position: number; viewed_at: string; updated_at?: string }
+export interface StoredFile { id: string; blob: Blob; type: string; size: number; updated_at?: string }
+
+/** Local-only sync bookkeeping: pending pushes, and cursors keyed by name. */
+export interface SyncState { key: string; value: unknown }
+
+export const STORES = {
+  categories: "id, parent_category_id, position",
+  items: "id, category_id, deleted_at, created_at",
+  authors: "id",
+  items_authors: "[item_id+author_id], item_id, author_id",
+  attachments: "id, item_id",
+  annotations: "id, item_id",
+  comments: "id, annotation_id, parent_id",
+  notes: "id, item_id",
+  notebooks: "id, category_id",
+  pages: "id, notebook_id",
+  page_items: "id, page_id, item_id",
+  page_threads: "id, page_id, thread_id",
+  threads: "id, category_id, item_id, page_id",
+  messages: "id, thread_id",
+  canvases: "id, category_id",
+  canvas_nodes: "id, canvas_id",
+  canvas_edges: "id, canvas_id",
+  reading_list: "item_id, list_order",
+  playlist: "item_id, queue_order",
+  recents: "id, item_id, viewed_at",
+  files: "id",
+};
+
+/** Tables that gained `updated_at` in version 2. */
+const STAMPED_IN_V2 = ["categories", "items", "authors", "items_authors", "page_items", "page_threads", "messages", "reading_list", "playlist", "recents", "files"];
 
 export class NotekeeperDB extends Dexie {
   categories!: EntityTable<Category, "id">;
@@ -145,32 +182,20 @@ export class NotekeeperDB extends Dexie {
   playlist!: EntityTable<PlaylistEntry, "item_id">;
   recents!: EntityTable<Recent, "id">;
   files!: EntityTable<StoredFile, "id">;
+  outbox!: Table<OutboxRow, [string, string]>;
+  sync_state!: Table<SyncState, string>;
 
   constructor(name = "notekeeper") {
     super(name);
-    this.version(1).stores({
-      categories: "id, parent_category_id, position",
-      items: "id, category_id, deleted_at, created_at",
-      authors: "id",
-      items_authors: "[item_id+author_id], item_id, author_id",
-      attachments: "id, item_id",
-      annotations: "id, item_id",
-      comments: "id, annotation_id, parent_id",
-      notes: "id, item_id",
-      notebooks: "id, category_id",
-      pages: "id, notebook_id",
-      page_items: "id, page_id, item_id",
-      page_threads: "id, page_id, thread_id",
-      threads: "id, category_id, item_id, page_id",
-      messages: "id, thread_id",
-      canvases: "id, category_id",
-      canvas_nodes: "id, canvas_id",
-      canvas_edges: "id, canvas_id",
-      reading_list: "item_id, list_order",
-      playlist: "item_id, queue_order",
-      recents: "id, item_id, viewed_at",
-      files: "id",
-    });
+    this.use(capture);
+    this.version(1).stores(STORES);
+    this.version(2)
+      .stores({ outbox: "[table+id], table", sync_state: "key" })
+      .upgrade((tx) => {
+        markRemote(tx);
+        const at = now();
+        return Promise.all(STAMPED_IN_V2.map((t) => tx.table(t).toCollection().modify((r) => { r.updated_at ??= at; }))).then(() => undefined);
+      });
     this.on("populate", () => {
       void this.categories.add(uncategorized());
     });

@@ -5,9 +5,13 @@ import { useRef, useState, type ReactNode } from "react";
 import { db, uncategorized } from "../../db/schema";
 import { chat } from "../../lib/ai";
 import { backupFileName, clearAll, exportBackup, importBackup } from "../../lib/backup";
+import { relativeTime } from "../../lib/date";
 import { AI_PRESETS, useSettings, type AIPreset } from "../../lib/settings";
-import { clamp, cn } from "../../lib/util";
+import { clamp, cn, plural } from "../../lib/util";
 import { dismissToast, toast, useUI } from "../../store/ui";
+import { signInWithEmail, signInWithGoogle, signOut, useAuth } from "../../sync/auth";
+import { syncNow, useSyncStatus, type SyncStatus } from "../../sync/engine";
+import { cloudEnabled } from "../../sync/supabase";
 
 const SHADOW = "shadow-[rgba(14,18,22,.35)_0_10px_38px_-10px,rgba(14,18,22,.2)_0_10px_20px_-15px]";
 const chipClass = "inline-flex rounded-pill px-[9px] py-[5px] text-[.9em] leading-none font-medium";
@@ -20,7 +24,7 @@ export function SettingsDialog() {
     <Dialog.Root open onOpenChange={(open) => !open && close()}>
       <Dialog.Portal>
         <Dialog.Overlay className="anim-fade fixed inset-0 z-[100] bg-bg-2 opacity-90" />
-        {/* Like the desktop, the whole window scrolls when the dialog is taller than it. */}
+        {/* The whole window scrolls when the dialog is taller than it. */}
         <Dialog.Content
           onEscapeKeyDown={(e) => e.stopPropagation()}
           // Focus the window itself, not the first switch, so opening shows no focus ring.
@@ -34,6 +38,7 @@ export function SettingsDialog() {
             <Dialog.Title className="font-serif text-[1.4em] font-medium text-ink">Settings</Dialog.Title>
             <Dialog.Description className="mt-1 mb-5 text-[.95em] leading-normal text-ink-2">Configure your Notekeeper experience</Dialog.Description>
             <div className="flex flex-col gap-8">
+              {cloudEnabled && <AccountGroup />}
               <GeneralGroup />
               <OwnAIGroup />
               <DataGroup />
@@ -100,6 +105,73 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
     >
       <Switch.Thumb className="block size-[18px] translate-x-[2px] rounded-full bg-ink-2 transition-transform duration-100 data-[state=checked]:translate-x-4 data-[state=checked]:bg-ink" />
     </Switch.Root>
+  );
+}
+
+const describe = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+const syncLine = (s: SyncStatus) =>
+  s.state === "offline" ? "Offline — changes sync when you're back online"
+  : s.state === "error" ? "Sync failed, retrying"
+  : s.state === "syncing" ? "Syncing…"
+  : s.pending ? `${plural(s.pending, "change")} pending`
+  : s.lastSyncedAt ? `Synced ${relativeTime(Date.parse(s.lastSyncedAt))}`
+  : "Not synced yet";
+
+function AccountGroup() {
+  const user = useAuth((a) => a.user);
+  const sync = useSyncStatus();
+  const [email, setEmail] = useState("");
+  const [sending, setSending] = useState(false);
+  const sendLink = async () => {
+    setSending(true);
+    try {
+      await signInWithEmail(email.trim());
+      toast({ type: "success", title: "Check your email", text: `A sign-in link is on its way to ${email.trim()}` });
+    } catch (e) {
+      toast({ type: "failed", title: "Could not send the link", text: describe(e) });
+    } finally {
+      setSending(false);
+    }
+  };
+  if (!user)
+    return (
+      <Group label="Account">
+        <Explainer>Sign in to sync your library across devices. Your data stays on this device too.</Explainer>
+        <Field label="Email" des="We send a sign-in link; there is no password">
+          <form
+            className="flex gap-[6px]"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void sendLink();
+            }}
+          >
+            <input type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} style={{ width: 260 }} />
+            <button type="submit" disabled={sending || !email.trim()} className={cn(actionClass, "disabled:opacity-50")}>
+              {sending ? "Sending…" : "Send sign-in link"}
+            </button>
+          </form>
+        </Field>
+        <Option label="Google" des="Use your Google account instead">
+          <button type="button" className={actionClass} onClick={() => signInWithGoogle().catch((e) => toast({ type: "failed", title: "Sign-in failed", text: describe(e) }))}>
+            Continue with Google
+          </button>
+        </Option>
+      </Group>
+    );
+  return (
+    <Group label="Account">
+      <Option label={user.email ?? "Signed in"} des={syncLine(sync)}>
+        <div className="inline-flex gap-[6px]">
+          <button type="button" disabled={sync.state === "syncing"} className={cn(actionClass, "disabled:opacity-50")} onClick={syncNow}>
+            Sync now
+          </button>
+          <button type="button" className={actionClass} onClick={() => signOut().catch((e) => toast({ type: "failed", title: "Sign-out failed", text: describe(e) }))}>
+            Sign out
+          </button>
+        </div>
+      </Option>
+    </Group>
   );
 }
 

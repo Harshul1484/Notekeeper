@@ -61,7 +61,7 @@ export function openalexToMeta(w: OpenAlexWork): Meta | null {
     year: w.publication_year ?? undefined,
     date: w.publication_date ?? undefined,
     abstract: clean(words.join(" ")),
-    // arXiv's DataCite DOIs are not what the desktop stores as the item DOI
+    // arXiv's DataCite DOIs are not stored as the item DOI
     doi: doi && !/^10\.48550\//i.test(doi) ? doi : undefined,
   };
 }

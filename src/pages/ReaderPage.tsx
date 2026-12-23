@@ -13,7 +13,7 @@ import { db } from "../db/schema";
 import { usePageColor } from "../lib/pageColor";
 import { cn } from "../lib/util";
 
-/** `/category/:categoryId/item/:itemId` — the reader window (desktop: 800×844, no sidebar). */
+/** `/category/:categoryId/item/:itemId` — the reader window (no sidebar). */
 export function ReaderPage() {
   const { itemId = "" } = useParams();
   const item = useLiveQuery(() => db.items.get(itemId), [itemId]);

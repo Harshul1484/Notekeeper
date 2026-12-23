@@ -49,7 +49,7 @@ export async function categoryAuthors(categoryId: string, d: NotekeeperDB = db) 
     .sort((a, b) => b.item_count - a.item_count || a.last_name.localeCompare(b.last_name));
 }
 
-/** The desktop app's "Mark as unread": forget views, progress and time, so the card shows NEW again. */
+/** "Mark as unread": forget views, progress and time, so the card shows NEW again. */
 export async function markAsUnread(id: string, d: NotekeeperDB = db) {
   await d.recents.where("item_id").equals(id).delete();
   await d.items.update(id, { views: 0, progress: 0, time_spent: 0 });
@@ -69,7 +69,7 @@ export async function removeFromReadingList(itemId: string, d: NotekeeperDB = db
   toast({ type: "info", title: "Removed", text: "Item removed from reading list" });
 }
 
-/** Re-numbers the queue in the order given (1-based, like the desktop). */
+/** Re-numbers the queue in the order given (1-based). */
 export async function reorderReadingList(ids: string[], d: NotekeeperDB = db) {
   await d.transaction("rw", d.reading_list, async () => {
     for (let i = 0; i < ids.length; i++) await d.reading_list.update(ids[i], { list_order: i + 1 });
