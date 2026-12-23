@@ -27,7 +27,7 @@ export async function exportBackup(d: NotekeeperDB = db): Promise<Blob> {
   return zip.generateAsync({ type: "blob" });
 }
 
-export const backupFileName = (date = new Date()) => `research-backup-${date.toISOString().slice(0, 10)}.zip`;
+export const backupFileName = (date = new Date()) => `notekeeper-backup-${date.toISOString().slice(0, 10)}.zip`;
 
 /** Validates the archive, then replaces every table and file in one transaction. */
 export async function importBackup(archive: Blob, d: NotekeeperDB = db): Promise<void> {

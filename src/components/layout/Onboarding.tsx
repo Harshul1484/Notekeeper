@@ -27,7 +27,7 @@ export function Onboarding() {
   const next = () => (step < STEPS - 1 ? setUI({ onboardingStep: step + 1 }) : finish());
   const openSettings = () => {
     finish();
-    setUI({ settingsOpen: true });
+    setUI({ settingsOpen: "ai" });
   };
   const cards = [
     <GetStarted key="1" next={next} />,
@@ -96,8 +96,8 @@ function Card({
 }
 
 const AppIcon = ({ size }: { size: number }) => (
-  <div className="grid place-items-center rounded-[22%] bg-[#0b0b0b] text-green" style={{ width: size, height: size }}>
-    <Logo className="size-[62%] rounded-[14px]" />
+  <div style={{ width: size, height: size }}>
+    <Logo className="size-full" />
   </div>
 );
 

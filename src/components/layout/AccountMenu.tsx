@@ -14,7 +14,7 @@ function Account() {
   const user = useAuth((a) => a.user);
   if (!user)
     return (
-      <button type="button" className={chip} onClick={() => useUI.getState().set({ settingsOpen: true })}>
+      <button type="button" className={chip} onClick={() => useUI.getState().set({ settingsOpen: "account" })}>
         <RiLoginBoxLine className="h-[15px] w-[15px]" /> Sign in
       </button>
     );
@@ -52,9 +52,7 @@ export function AccountMenu() {
           <div className="p-[14px] text-ink">
             <div className="flex justify-between border-b border-dashed border-line pb-[14px]">
               <div className="flex items-center gap-[9px]">
-                <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#222] shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)]">
-                  <Logo className="h-7 w-7 rounded-[7px]" />
-                </div>
+                <Logo className="h-10 w-10" />
                 <div className="text-[16px] leading-none font-[450]">
                   Notekeeper
                   <b className="mt-1 block text-[13.5px] font-normal text-ink-2">web</b>
@@ -64,16 +62,16 @@ export function AccountMenu() {
             </div>
           </div>
           <div className="flex flex-wrap gap-[7px] px-[14px] pb-[14px] text-[13px]">
-            <a className={chip} href="https://github.com/Harshul1484/Notekeeper#readme" target="_blank" rel="noreferrer">
+            <a className={chip} href="/brochure" target="_blank" rel="noreferrer">
               <RiGlobalLine className="h-[15px] w-[15px]" /> Brochure
             </a>
-            <a className={chip} href="https://github.com/Harshul1484/Notekeeper#features" target="_blank" rel="noreferrer">
+            <a className={chip} href="/guide" target="_blank" rel="noreferrer">
               <RiBookOpenLine className="h-[15px] w-[15px]" /> User guide
             </a>
           </div>
           <div className="mx-[14px] mt-1 mb-[11px] flex items-center justify-between border-t border-dashed border-line pt-2.5 text-[.8em] leading-[1.45] text-ink-2">
             <a href="https://github.com/Harshul1484/Notekeeper/blob/main/LICENSE" target="_blank" rel="noreferrer" className="t12 no-underline hover:text-ink">
-              Terms of service
+              Terms of use
             </a>
             <div className="t12 cursor-default hover:text-ink">v0.1.0 beta</div>
           </div>

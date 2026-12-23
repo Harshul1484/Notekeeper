@@ -14,6 +14,12 @@ export async function getUncategorized(d: NotekeeperDB = db) {
   return fresh;
 }
 
+/** Where an item goes when none was picked: Uncategorized if it exists, else the first category; Uncategorized is created only in an empty library. */
+export async function defaultCategory(d: NotekeeperDB = db) {
+  const roots = sortByPosition(await d.categories.filter((c) => !c.parent_category_id).toArray());
+  return roots.find((c) => c.name === UNCATEGORIZED_NAME) ?? roots[0] ?? getUncategorized(d);
+}
+
 export async function createCategory(patch: Partial<Category> = {}, d: NotekeeperDB = db) {
   const siblings = await d.categories.where("parent_category_id").equals(patch.parent_category_id ?? "").toArray();
   const roots = patch.parent_category_id ? siblings : await d.categories.filter((c) => !c.parent_category_id).toArray();

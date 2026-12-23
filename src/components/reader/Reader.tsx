@@ -145,11 +145,11 @@ export function Reader({ item, fileId }: { item: Item; fileId: string }) {
       const id = location.hash.replace(/^#(annotation[=:-])?/, "");
       if (annotations.some((a) => a.id === id)) scrollToAnnotation(id);
     };
-    window.addEventListener("research:focus-annotation", onEvent);
+    window.addEventListener("notekeeper:focus-annotation", onEvent);
     window.addEventListener("hashchange", onHash);
     if (rows.length) onHash();
     return () => {
-      window.removeEventListener("research:focus-annotation", onEvent);
+      window.removeEventListener("notekeeper:focus-annotation", onEvent);
       window.removeEventListener("hashchange", onHash);
     };
   }, [scrollToAnnotation, annotations, rows.length]);

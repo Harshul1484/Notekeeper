@@ -1,7 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/schema";
 import { useUI } from "../store/ui";
-import { getUncategorized } from "../db/repo";
+import { defaultCategory } from "../db/repo";
 import { Logo } from "../components/ui/Logo";
 import { ItemsGrid } from "../components/library/ItemsGrid";
 
@@ -42,7 +42,7 @@ export function RecentPage() {
           <div className="flex flex-col items-center">
             <button
               type="button"
-              onClick={async () => set({ addItemFor: (await getUncategorized()).id })}
+              onClick={async () => set({ addItemFor: (await defaultCategory()).id })}
               className="mb-[30px] inline-flex items-center justify-center gap-2.5 rounded-pill bg-primary px-[17px] py-1 text-[.9em] font-medium text-bg transition-[.1s] hover:bg-primary-hover"
             >
               Add item

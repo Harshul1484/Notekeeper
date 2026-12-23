@@ -25,7 +25,7 @@ const TABS: { id: ItemPanelTab; label: string; icon: ReactNode }[] = [
 ];
 
 /** Fired when an annotation card is clicked; the reader listens and scrolls to the highlight. */
-export const FOCUS_ANNOTATION_EVENT = "research:focus-annotation";
+export const FOCUS_ANNOTATION_EVENT = "notekeeper:focus-annotation";
 
 /**
  * The item panel (Ask AI | Notes | Annotations) that opens beside the reader, also at

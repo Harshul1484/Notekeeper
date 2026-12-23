@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { NotekeeperDB } from "./schema";
-import { createCategory, createItem, deleteCategory, deleteItemPermanently, getUncategorized, nestCategory, reorderCategories, restoreItem, trashItem } from "./repo";
+import { createCategory, createItem, defaultCategory, deleteCategory, deleteItemPermanently, getUncategorized, nestCategory, reorderCategories, restoreItem, trashItem } from "./repo";
 
 let d: NotekeeperDB;
 beforeEach(async () => {
@@ -9,6 +9,16 @@ beforeEach(async () => {
 });
 
 describe("categories", () => {
+  it("starts without Uncategorized and only creates it when there is nowhere else to put an item", async () => {
+    expect(await d.categories.count()).toBe(0);
+    const first = await createCategory({ name: "Getting started" }, d);
+    await createCategory({ name: "Later" }, d);
+    expect((await defaultCategory(d)).id).toBe(first.id);
+    const root = await getUncategorized(d);
+    expect((await defaultCategory(d)).id).toBe(root.id);
+    expect((await defaultCategory(new NotekeeperDB(`test-${Math.random()}`))).name).toBe("Uncategorized");
+  });
+
   it("seeds Uncategorized and nests one level deep", async () => {
     const root = await getUncategorized(d);
     expect(root.name).toBe("Uncategorized");
