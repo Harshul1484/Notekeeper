@@ -5,8 +5,9 @@ project_id = "notekeeper"
 major_version = 17
 
 [auth]
-site_url = "http://localhost:5173"
-additional_redirect_urls = ["http://localhost:5173", "https://*.vercel.app"]
+site_url = "https://notekeeper-lywz.vercel.app"
+# Production, local dev, and this project's own preview deployments only (a bare *.vercel.app would let any Vercel site receive sign-in links).
+additional_redirect_urls = ["https://notekeeper-lywz.vercel.app", "http://localhost:5173", "https://notekeeper-lywz-*-harshul-rathods-projects.vercel.app"]
 
 [auth.email]
 enabled = true

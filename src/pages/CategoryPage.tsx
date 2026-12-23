@@ -102,6 +102,12 @@ export function CategoryPage() {
             defaultValue={category.description ?? ""}
             placeholder={`A description or notes about ${category.name}`}
             rows={1}
+            // Size to the saved text on mount too, not only while typing.
+            ref={(el) => {
+              if (!el) return;
+              el.style.height = "0px";
+              el.style.height = `${el.scrollHeight}px`;
+            }}
             className="inline-block w-full resize-none bg-transparent py-0.5 font-mono text-[1.1em] leading-[1.45] text-ink-2 outline-none"
             onBlur={(e) => {
               const description = e.currentTarget.value.trim() || null;
